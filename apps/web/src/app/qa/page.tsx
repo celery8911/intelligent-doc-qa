@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@intelligent-doc-qa/ui/components/dropdown-menu";
 import { SessionList } from "@/components/qa/session-list";
 import { ChatMessage } from "@/components/qa/chat-message";
 import { useSessions } from "@/hooks/useSessions";
@@ -18,8 +26,6 @@ export default function QAPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSearch, setSessionSearch] = useState("");
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
-  const [showDocPicker, setShowDocPicker] = useState(false);
-  const [pickerPos, setPickerPos] = useState<{ top: number; left: number } | null>(null);
   const router = useRouter();
 
   const { data: allDocs } = useQuery(trpc.documents.list.queryOptions());
@@ -55,12 +61,6 @@ export default function QAPage() {
       : selectedDocIds.length === 1
         ? (allDocs?.find((d) => d.documentId === selectedDocIds[0])?.filename ?? "1 document")
         : `${selectedDocIds.length} documents`;
-
-  const openPicker = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setPickerPos({ top: rect.bottom + 6, left: rect.left });
-    setShowDocPicker(true);
-  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -121,20 +121,61 @@ export default function QAPage() {
         <div className="p-6 bg-gradient-to-t from-[#f8f9fa] via-[#f8f9fa] to-transparent shrink-0">
           <div className="max-w-4xl mx-auto relative group">
             <div className="flex items-center gap-2 mb-3 overflow-x-auto">
-              {/* Document scope picker trigger */}
-              <button
-                onClick={openPicker}
-                className={
-                  "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-colors " +
-                  (selectedDocIds.length > 0
-                    ? "bg-indigo-50 border-[#2b3896] text-[#2b3896]"
-                    : "bg-white border-slate-200 text-slate-500 hover:border-slate-300")
-                }
-              >
-                <span className="material-symbols-outlined text-sm">folder_open</span>
-                <span className="max-w-[160px] truncate">{selectedLabel}</span>
-                <span className="material-symbols-outlined text-xs">expand_more</span>
-              </button>
+              {/* Document scope picker — DropdownMenu auto-flips when space below is insufficient */}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={
+                    "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-colors " +
+                    (selectedDocIds.length > 0
+                      ? "bg-indigo-50 border-[#2b3896] text-[#2b3896]"
+                      : "bg-white border-slate-200 text-slate-500 hover:border-slate-300")
+                  }
+                >
+                  <span className="material-symbols-outlined text-sm">folder_open</span>
+                  <span className="max-w-[160px] truncate">{selectedLabel}</span>
+                  <span className="material-symbols-outlined text-xs">expand_more</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  side="top"
+                  align="start"
+                  sideOffset={6}
+                  className="min-w-[220px] max-h-64 overflow-y-auto rounded-xl p-2"
+                >
+                  <p className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Search scope
+                  </p>
+                  <DropdownMenuItem
+                    onClick={() => setSelectedDocIds([])}
+                    className={
+                      "flex items-center gap-2 px-3 py-2 text-sm rounded-lg cursor-pointer " +
+                      (selectedDocIds.length === 0 ? "font-bold text-[#2b3896]" : "text-slate-600")
+                    }
+                  >
+                    <span className="material-symbols-outlined text-base">public</span>
+                    All documents
+                  </DropdownMenuItem>
+                  {(!allDocs || allDocs.length === 0) && (
+                    <p className="px-3 py-2 text-xs text-slate-400">No documents yet</p>
+                  )}
+                  <DropdownMenuSeparator />
+                  {allDocs?.map((doc) => {
+                    const selected = selectedDocIds.includes(doc.documentId);
+                    return (
+                      <DropdownMenuCheckboxItem
+                        key={doc.documentId}
+                        checked={selected}
+                        onCheckedChange={() => toggleDoc(doc.documentId)}
+                        className={
+                          "flex items-center gap-2 px-3 py-2 text-sm rounded-lg cursor-pointer " +
+                          (selected ? "font-bold text-[#2b3896]" : "text-slate-600")
+                        }
+                      >
+                        <span className="truncate">{doc.filename}</span>
+                      </DropdownMenuCheckboxItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               {/* Suggestion chips */}
               {SUGGESTIONS.map((s) => (
@@ -197,44 +238,6 @@ export default function QAPage() {
           </div>
         </div>
       </div>
-
-      {/* Doc picker dropdown — fixed to escape overflow:hidden */}
-      {showDocPicker && pickerPos && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setShowDocPicker(false)} />
-          <div
-            className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-2 min-w-[220px] max-h-64 overflow-y-auto"
-            style={{ top: pickerPos.top, left: pickerPos.left }}
-          >
-            <p className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Search scope</p>
-            <button
-              onClick={() => { setSelectedDocIds([]); setShowDocPicker(false); }}
-              className={"w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-slate-50 " + (selectedDocIds.length === 0 ? "font-bold text-[#2b3896]" : "text-slate-600")}
-            >
-              <span className="material-symbols-outlined text-base">public</span>
-              All documents
-            </button>
-            {(!allDocs || allDocs.length === 0) && (
-              <p className="px-3 py-2 text-xs text-slate-400">No documents yet</p>
-            )}
-            {allDocs?.map((doc) => {
-              const selected = selectedDocIds.includes(doc.documentId);
-              return (
-                <button
-                  key={doc.documentId}
-                  onClick={() => toggleDoc(doc.documentId)}
-                  className={"w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-slate-50 " + (selected ? "font-bold text-[#2b3896]" : "text-slate-600")}
-                >
-                  <span className={"material-symbols-outlined text-base " + (selected ? "text-[#2b3896]" : "text-slate-400")}>
-                    {selected ? "check_box" : "check_box_outline_blank"}
-                  </span>
-                  <span className="truncate">{doc.filename}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
     </div>
   );
 }
