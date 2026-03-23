@@ -2,36 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef } from "react";
-import { toast } from "sonner";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { trpc } from "@/utils/trpc";
+import { useUploadDocument } from "@/hooks/useDocuments";
 
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const queryClient = useQueryClient();
-
-  const uploadMutation = useMutation(
-    trpc.documents.upload.mutationOptions({
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: [["documents", "list"]] });
-        toast.success("文档上传成功");
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        router.push("/documents");
-      },
-      onError: (err) => toast.error(err.message),
-    }),
-  );
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const buffer = await file.arrayBuffer();
-    const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-    uploadMutation.mutate({ filename: file.name, content: base64 });
-  };
+  const { fileInputRef, handleFileChange, isPending } = useUploadDocument(() => router.push("/documents"));
 
   const navItems = [
     { href: "/documents", icon: "description", label: "Documents" },
@@ -75,15 +51,15 @@ export default function Sidebar() {
           accept=".txt,.md,.pdf,.docx"
           className="hidden"
           onChange={handleFileChange}
-          disabled={uploadMutation.isPending}
+          disabled={isPending}
         />
         <button
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploadMutation.isPending}
+          disabled={isPending}
           className="w-full bg-gradient-to-r from-[#2b3896] to-[#4551af] text-white font-bold py-3 px-4 rounded-full shadow-lg flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
         >
           <span className="material-symbols-outlined text-sm">add</span>
-          {uploadMutation.isPending ? "上传中..." : "Upload Document"}
+          {isPending ? "上传中..." : "Upload Document"}
         </button>
 
         <div className="mt-6 flex items-center gap-3 px-2 border-t border-slate-200 pt-4">
