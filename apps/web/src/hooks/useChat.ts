@@ -9,9 +9,10 @@ interface UseChatOptions {
   sessionId: string | null;
   setSessionId: (id: string) => void;
   refetchSessions: () => void;
+  documentIds?: string[];
 }
 
-export function useChat({ sessionId, setSessionId, refetchSessions }: UseChatOptions) {
+export function useChat({ sessionId, setSessionId, refetchSessions, documentIds }: UseChatOptions) {
   const [question, setQuestion] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -66,7 +67,7 @@ export function useChat({ sessionId, setSessionId, refetchSessions }: UseChatOpt
       }
     }
 
-    askMutation.mutate({ question: q, sessionId: activeSessionId });
+    askMutation.mutate({ question: q, sessionId: activeSessionId, documentIds: documentIds?.length ? documentIds : undefined });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

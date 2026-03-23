@@ -76,9 +76,10 @@ async function generateEmbedding(text: string): Promise<number[] | null> {
 
 /**
  * retrieve：生成问题 embedding，使用 pgvector 余弦相似度检索 top-K Chunk。
+ * 若传入 documentIds，则只在指定文档范围内检索。
  * 需求：3.1
  */
-export async function retrieve(question: string, topK = 5): Promise<ChunkRow[]> {
+export async function retrieve(question: string, topK = 5, documentIds?: string[]): Promise<ChunkRow[]> {
   const embedding = await generateEmbedding(question);
 
   if (!embedding) {
@@ -87,13 +88,26 @@ export async function retrieve(question: string, topK = 5): Promise<ChunkRow[]> 
 
   const vectorStr = JSON.stringify(embedding);
 
-  const result = await db.execute<ChunkRow>(sql`
-    SELECT c.chunk_id, c.document_id, c.content, c.index, d.filename
-    FROM chunks c
-    JOIN documents d ON c.document_id = d.document_id
-    ORDER BY c.embedding <=> ${vectorStr}::vector
-    LIMIT ${topK}
-  `);
+  let result;
+  if (documentIds && documentIds.length > 0) {
+    const idList = documentIds.map((id) => `'${id}'`).join(',');
+    result = await db.execute<ChunkRow>(sql`
+      SELECT c.chunk_id, c.document_id, c.content, c.index, d.filename
+      FROM chunks c
+      JOIN documents d ON c.document_id = d.document_id
+      WHERE c.document_id IN (${sql.raw(idList)})
+      ORDER BY c.embedding <=> ${vectorStr}::vector
+      LIMIT ${topK}
+    `);
+  } else {
+    result = await db.execute<ChunkRow>(sql`
+      SELECT c.chunk_id, c.document_id, c.content, c.index, d.filename
+      FROM chunks c
+      JOIN documents d ON c.document_id = d.document_id
+      ORDER BY c.embedding <=> ${vectorStr}::vector
+      LIMIT ${topK}
+    `);
+  }
 
   return result.rows;
 }
@@ -161,14 +175,14 @@ ${chunkText}`;
  * AI 调用失败时不写入历史，抛出 TRPCError。
  * 需求：3.1, 3.2, 3.3, 3.4, 4.2
  */
-export async function ask(question: string, sessionId: string): Promise<QAResponse> {
+export async function ask(question: string, sessionId: string, documentIds?: string[]): Promise<QAResponse> {
   // 获取会话历史（需求 4.2）
   const history = await getHistory(sessionId);
 
   // 检索相关 Chunk（需求 3.1）
   let chunks: ChunkRow[] = [];
   try {
-    chunks = await retrieve(question);
+    chunks = await retrieve(question, 5, documentIds);
   } catch {
     // embedding 生成失败时继续，chunks 为空，generate 会返回无相关信息提示
   }

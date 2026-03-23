@@ -33,17 +33,17 @@ export function useDocuments() {
   return { documents, isLoading, uploadMutation, deleteMutation };
 }
 
-export function useUploadDocument(onSuccess?: () => void) {
+export function useUploadDocument(onSuccess?: (documentId: string) => void) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const uploadMutation = useMutation(
     trpc.documents.upload.mutationOptions({
-      onSuccess: () => {
+      onSuccess: (data) => {
         queryClient.invalidateQueries({ queryKey: [["documents", "list"]] });
         toast.success("文档上传成功");
         if (fileInputRef.current) fileInputRef.current.value = "";
-        onSuccess?.();
+        onSuccess?.(data.documentId);
       },
       onError: (err) => toast.error(err.message),
     }),

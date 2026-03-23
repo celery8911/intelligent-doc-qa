@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
 import { SessionList } from "@/components/qa/session-list";
@@ -9,13 +10,19 @@ import { ChatMessage } from "@/components/qa/chat-message";
 import { useSessions } from "@/hooks/useSessions";
 import { useChat } from "@/hooks/useChat";
 import { useUploadDocument } from "@/hooks/useDocuments";
+import { trpc } from "@/utils/trpc";
 
 const SUGGESTIONS = ["Risk factors", "Competitor analysis", "Financial highlights"];
 
 export default function QAPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessionSearch, setSessionSearch] = useState("");
+  const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [showDocPicker, setShowDocPicker] = useState(false);
+  const [pickerPos, setPickerPos] = useState<{ top: number; left: number } | null>(null);
   const router = useRouter();
+
+  const { data: allDocs } = useQuery(trpc.documents.list.queryOptions());
 
   const { sessionList, refetchSessions, createSession, deleteSession, isCreating } = useSessions(
     sessionId,
@@ -23,10 +30,11 @@ export default function QAPage() {
   );
 
   const { question, setQuestion, pendingQuestion, history, isPending, messagesEndRef, submit, handleKeyDown } =
-    useChat({ sessionId, setSessionId, refetchSessions });
+    useChat({ sessionId, setSessionId, refetchSessions, documentIds: selectedDocIds });
 
-  const { fileInputRef, handleFileChange, isPending: isUploading } = useUploadDocument(() => {
+  const { fileInputRef, handleFileChange, isPending: isUploading } = useUploadDocument((documentId) => {
     toast.success("Document uploaded to knowledge base");
+    setSelectedDocIds((prev) => [...prev, documentId]);
   });
 
   const filteredSessions = sessionSearch
@@ -34,6 +42,25 @@ export default function QAPage() {
         (s.title ?? "New Session").toLowerCase().includes(sessionSearch.toLowerCase())
       )
     : sessionList;
+
+  const toggleDoc = (id: string) => {
+    setSelectedDocIds((prev) =>
+      prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id]
+    );
+  };
+
+  const selectedLabel =
+    selectedDocIds.length === 0
+      ? "All documents"
+      : selectedDocIds.length === 1
+        ? (allDocs?.find((d) => d.documentId === selectedDocIds[0])?.filename ?? "1 document")
+        : `${selectedDocIds.length} documents`;
+
+  const openPicker = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPickerPos({ top: rect.bottom + 6, left: rect.left });
+    setShowDocPicker(true);
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -93,7 +120,23 @@ export default function QAPage() {
         {/* Input */}
         <div className="p-6 bg-gradient-to-t from-[#f8f9fa] via-[#f8f9fa] to-transparent shrink-0">
           <div className="max-w-4xl mx-auto relative group">
-            <div className="flex gap-2 mb-4 overflow-x-auto">
+            <div className="flex items-center gap-2 mb-3 overflow-x-auto">
+              {/* Document scope picker trigger */}
+              <button
+                onClick={openPicker}
+                className={
+                  "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-colors " +
+                  (selectedDocIds.length > 0
+                    ? "bg-indigo-50 border-[#2b3896] text-[#2b3896]"
+                    : "bg-white border-slate-200 text-slate-500 hover:border-slate-300")
+                }
+              >
+                <span className="material-symbols-outlined text-sm">folder_open</span>
+                <span className="max-w-[160px] truncate">{selectedLabel}</span>
+                <span className="material-symbols-outlined text-xs">expand_more</span>
+              </button>
+
+              {/* Suggestion chips */}
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
@@ -104,6 +147,7 @@ export default function QAPage() {
                 </button>
               ))}
             </div>
+
             <div className="relative bg-white shadow-2xl rounded-xl p-2 flex items-end gap-2 border border-slate-100/50 group-focus-within:ring-4 group-focus-within:ring-indigo-100 transition-all">
               <input
                 ref={fileInputRef}
@@ -139,10 +183,10 @@ export default function QAPage() {
                   <span className="material-symbols-outlined">mic_off</span>
                 </button>
                 <button
-                onClick={submit}
-                disabled={!question.trim() || isPending}
-                className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-[#2b3896] to-[#4551af] text-white rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              >
+                  onClick={submit}
+                  disabled={!question.trim() || isPending}
+                  className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-[#2b3896] to-[#4551af] text-white rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                >
                   <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
                 </button>
               </div>
@@ -153,6 +197,44 @@ export default function QAPage() {
           </div>
         </div>
       </div>
+
+      {/* Doc picker dropdown — fixed to escape overflow:hidden */}
+      {showDocPicker && pickerPos && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setShowDocPicker(false)} />
+          <div
+            className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-2 min-w-[220px] max-h-64 overflow-y-auto"
+            style={{ top: pickerPos.top, left: pickerPos.left }}
+          >
+            <p className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Search scope</p>
+            <button
+              onClick={() => { setSelectedDocIds([]); setShowDocPicker(false); }}
+              className={"w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-slate-50 " + (selectedDocIds.length === 0 ? "font-bold text-[#2b3896]" : "text-slate-600")}
+            >
+              <span className="material-symbols-outlined text-base">public</span>
+              All documents
+            </button>
+            {(!allDocs || allDocs.length === 0) && (
+              <p className="px-3 py-2 text-xs text-slate-400">No documents yet</p>
+            )}
+            {allDocs?.map((doc) => {
+              const selected = selectedDocIds.includes(doc.documentId);
+              return (
+                <button
+                  key={doc.documentId}
+                  onClick={() => toggleDoc(doc.documentId)}
+                  className={"w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-slate-50 " + (selected ? "font-bold text-[#2b3896]" : "text-slate-600")}
+                >
+                  <span className={"material-symbols-outlined text-base " + (selected ? "text-[#2b3896]" : "text-slate-400")}>
+                    {selected ? "check_box" : "check_box_outline_blank"}
+                  </span>
+                  <span className="truncate">{doc.filename}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }
