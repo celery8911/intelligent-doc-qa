@@ -1,0 +1,42 @@
+{
+  "mcpServers": {
+    "stitch": {
+      "type": "http",
+      "url": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "AQ.Ab8RN6L580Q7vhGyxXiMvY2lTx485S4h7OKc2LNCaNLkkWBrBg"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "list_projects",
+        "get_screen"
+      ]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "chrome-devtools-mcp@latest"
+      ],
+      "disabled": false,
+      "autoApprove": [
+        "new_page",
+        "list_pages",
+        "list_pages",
+        "navigate_page",
+        "take_screenshot",
+        "list_console_messages",
+        "evaluate_script",
+        "wait_for",
+        "click",
+        "take_snapshot",
+        "upload_file",
+        "list_network_requests",
+        "get_network_request",
+        "fill",
+        "press_key",
+        "select_page",
+        "type_text"
+      ]
+    }
+  }
+}
