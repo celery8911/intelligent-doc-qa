@@ -1,16 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
 import { SessionList } from "@/components/qa/session-list";
 import { ChatMessage } from "@/components/qa/chat-message";
 import { useSessions } from "@/hooks/useSessions";
 import { useChat } from "@/hooks/useChat";
+import { useUploadDocument } from "@/hooks/useDocuments";
 
-const SUGGESTIONS = ["Risk factors", "Competitor analysis", "Export to PDF"];
+const SUGGESTIONS = ["Risk factors", "Competitor analysis", "Financial highlights"];
 
 export default function QAPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionSearch, setSessionSearch] = useState("");
+  const router = useRouter();
 
   const { sessionList, refetchSessions, createSession, deleteSession, isCreating } = useSessions(
     sessionId,
@@ -18,29 +23,43 @@ export default function QAPage() {
   );
 
   const { question, setQuestion, pendingQuestion, history, isPending, messagesEndRef, submit, handleKeyDown } =
-    useChat(sessionId, refetchSessions);
+    useChat({ sessionId, setSessionId, refetchSessions });
+
+  const { fileInputRef, handleFileChange, isPending: isUploading } = useUploadDocument(() => {
+    toast.success("Document uploaded to knowledge base");
+  });
+
+  const filteredSessions = sessionSearch
+    ? sessionList?.filter((s) =>
+        (s.title ?? "New Session").toLowerCase().includes(sessionSearch.toLowerCase())
+      )
+    : sessionList;
 
   return (
     <div className="flex h-screen overflow-hidden">
       <SessionList
-        sessions={sessionList}
+        sessions={filteredSessions}
         activeSessionId={sessionId}
         onSelect={setSessionId}
         onDelete={deleteSession}
         onNew={createSession}
         isCreating={isCreating}
+        search={sessionSearch}
+        onSearchChange={setSessionSearch}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <PageHeader
           title="Agent Q&A"
-          searchPlaceholder="Search insights..."
           actions={
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100/50 rounded-full cursor-pointer hover:bg-slate-200/50 transition-colors">
+            <button
+              onClick={() => router.push("/documents")}
+              className="flex items-center gap-2 px-3 py-1.5 bg-slate-100/50 rounded-full hover:bg-slate-200/50 transition-colors"
+            >
               <span className="material-symbols-outlined text-sm text-[#2b3896]">article</span>
               <span className="text-xs font-semibold text-slate-500">Knowledge Base</span>
-              <span className="material-symbols-outlined text-xs text-slate-400">expand_more</span>
-            </div>
+              <span className="material-symbols-outlined text-xs text-slate-400">open_in_new</span>
+            </button>
           }
         />
 
@@ -86,27 +105,44 @@ export default function QAPage() {
               ))}
             </div>
             <div className="relative bg-white shadow-2xl rounded-xl p-2 flex items-end gap-2 border border-slate-100/50 group-focus-within:ring-4 group-focus-within:ring-indigo-100 transition-all">
-              <button className="p-3 text-slate-400 hover:text-[#2b3896] transition-colors mb-0.5">
-                <span className="material-symbols-outlined">attach_file</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.md,.pdf,.docx"
+                className="hidden"
+                onChange={handleFileChange}
+                disabled={isUploading}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                title="Upload document to knowledge base"
+                className="p-3 text-slate-400 hover:text-[#2b3896] transition-colors mb-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined">{isUploading ? "hourglass_empty" : "attach_file"}</span>
               </button>
               <textarea
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={isPending || !sessionId}
+                disabled={isPending}
                 className="flex-1 bg-transparent border-none focus:ring-0 focus:outline-none text-slate-800 font-medium py-3 px-2 resize-none placeholder:text-slate-400"
-                placeholder={sessionId ? "Ask your intelligent assistant anything..." : "Create or select a session to start..."}
+                placeholder="Ask your intelligent assistant anything..."
                 rows={1}
               />
               <div className="flex items-center gap-1 mb-0.5">
-                <button className="p-3 text-slate-400 hover:text-[#2b3896] transition-colors">
-                  <span className="material-symbols-outlined">mic</span>
+                <button
+                  title="Voice input is not available"
+                  disabled
+                  className="p-3 text-slate-300 cursor-not-allowed"
+                >
+                  <span className="material-symbols-outlined">mic_off</span>
                 </button>
                 <button
-                  onClick={submit}
-                  disabled={!question.trim() || isPending || !sessionId}
-                  className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-[#2b3896] to-[#4551af] text-white rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                >
+                onClick={submit}
+                disabled={!question.trim() || isPending}
+                className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-[#2b3896] to-[#4551af] text-white rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              >
                   <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
                 </button>
               </div>

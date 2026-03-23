@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useUploadDocument } from "@/hooks/useDocuments";
 
 export default function Sidebar() {
@@ -64,12 +65,18 @@ export default function Sidebar() {
 
         <div className="mt-6 flex items-center gap-3 px-2 border-t border-slate-200 pt-4">
           <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-sm shrink-0">
-            A
+            <span className="material-symbols-outlined text-lg">person</span>
           </div>
-          <div className="overflow-hidden">
-            <p className="text-sm font-bold truncate text-indigo-900">Alex Rivera</p>
-            <p className="text-xs text-slate-500 truncate">Premium Member</p>
+          <div className="overflow-hidden flex-1">
+            <p className="text-sm font-bold truncate text-indigo-900">Local User</p>
+            <p className="text-xs text-slate-500 truncate">Self-hosted</p>
           </div>
+          <button
+            onClick={() => toast.info("Account settings coming soon.")}
+            className="p-1 text-slate-400 hover:text-indigo-600 transition-colors shrink-0"
+          >
+            <span className="material-symbols-outlined text-sm">more_vert</span>
+          </button>
         </div>
       </div>
     </aside>

@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 interface Turn {
   turnId: string;
   question: string;
@@ -10,6 +14,15 @@ interface ChatMessageProps {
 }
 
 export function ChatMessage({ turn }: ChatMessageProps) {
+  const [copied, setCopied] = useState(false);
+  const [helpful, setHelpful] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(turn.answer);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col items-end gap-2">
@@ -39,11 +52,27 @@ export function ChatMessage({ turn }: ChatMessageProps) {
             </div>
           )}
           <div className="flex gap-2">
-            <button className="text-xs flex items-center gap-1 px-3 py-1.5 bg-slate-100 rounded-full font-bold text-[#2b3896] hover:bg-[#2b3896] hover:text-white transition-all">
-              <span className="material-symbols-outlined text-xs">thumb_up</span> Helpful
+            <button
+              onClick={() => setHelpful(true)}
+              className={`text-xs flex items-center gap-1 px-3 py-1.5 rounded-full font-bold transition-all ${
+                helpful
+                  ? "bg-[#2b3896] text-white"
+                  : "bg-slate-100 text-[#2b3896] hover:bg-[#2b3896] hover:text-white"
+              }`}
+            >
+              <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: helpful ? "'FILL' 1" : "'FILL' 0" }}>thumb_up</span>
+              {helpful ? "Thanks!" : "Helpful"}
             </button>
-            <button className="text-xs flex items-center gap-1 px-3 py-1.5 bg-slate-100 rounded-full font-bold text-slate-500 hover:bg-slate-200 transition-all">
-              <span className="material-symbols-outlined text-xs">content_copy</span> Copy
+            <button
+              onClick={handleCopy}
+              className={`text-xs flex items-center gap-1 px-3 py-1.5 rounded-full font-bold transition-all ${
+                copied
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+              }`}
+            >
+              <span className="material-symbols-outlined text-xs">{copied ? "check" : "content_copy"}</span>
+              {copied ? "Copied!" : "Copy"}
             </button>
           </div>
         </div>

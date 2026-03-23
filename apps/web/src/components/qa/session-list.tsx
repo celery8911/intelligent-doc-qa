@@ -14,6 +14,8 @@ interface SessionListProps {
   onDelete: (id: string) => void;
   onNew: () => void;
   isCreating: boolean;
+  search?: string;
+  onSearchChange?: (v: string) => void;
 }
 
 function formatLabel(s: Session) {
@@ -33,10 +35,12 @@ export function SessionList({
   onDelete,
   onNew,
   isCreating,
+  search = "",
+  onSearchChange,
 }: SessionListProps) {
   return (
     <aside className="w-56 shrink-0 flex flex-col border-r border-slate-100 bg-slate-50/50 overflow-hidden">
-      <div className="p-4 border-b border-slate-100">
+      <div className="p-4 border-b border-slate-100 space-y-2">
         <button
           onClick={onNew}
           disabled={isCreating}
@@ -45,10 +49,23 @@ export function SessionList({
           <span className="material-symbols-outlined text-sm">add</span>
           New Session
         </button>
+        {onSearchChange && (
+          <div className="relative">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+            <input
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search sessions..."
+              className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-200 placeholder:text-slate-400"
+            />
+          </div>
+        )}
       </div>
       <div className="flex-1 overflow-y-auto p-2 space-y-1">
         {!sessions || sessions.length === 0 ? (
-          <p className="text-xs text-slate-400 text-center py-6">No sessions yet</p>
+          <p className="text-xs text-slate-400 text-center py-6">
+            {search ? "No sessions match" : "No sessions yet"}
+          </p>
         ) : (
           sessions.map((s) => (
             <div

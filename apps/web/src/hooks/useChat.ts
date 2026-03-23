@@ -5,7 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/utils/trpc";
 
-export function useChat(sessionId: string | null, refetchSessions: () => void) {
+interface UseChatOptions {
+  sessionId: string | null;
+  setSessionId: (id: string) => void;
+  refetchSessions: () => void;
+}
+
+export function useChat({ sessionId, setSessionId, refetchSessions }: UseChatOptions) {
   const [question, setQuestion] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -14,6 +20,8 @@ export function useChat(sessionId: string | null, refetchSessions: () => void) {
     ...trpc.sessions.getHistory.queryOptions({ sessionId: sessionId ?? "" }),
     enabled: !!sessionId,
   });
+
+  const createSessionMutation = useMutation(trpc.sessions.create.mutationOptions());
 
   const askMutation = useMutation(
     trpc.qa.ask.mutationOptions({
@@ -33,12 +41,32 @@ export function useChat(sessionId: string | null, refetchSessions: () => void) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [history, pendingQuestion]);
 
-  const submit = () => {
-    if (!question.trim() || !sessionId || askMutation.isPending) return;
+  const submit = async () => {
     const q = question.trim();
+    if (!q || askMutation.isPending) return;
+
     setPendingQuestion(q);
     setQuestion("");
-    askMutation.mutate({ question: q, sessionId });
+
+    let activeSessionId = sessionId;
+
+    // Auto-create session if none selected
+    if (!activeSessionId) {
+      try {
+        const session = await createSessionMutation.mutateAsync();
+        activeSessionId = session.sessionId;
+        setSessionId(activeSessionId);
+        refetchSessions();
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Failed to create session";
+        toast.error(message);
+        setPendingQuestion(null);
+        setQuestion(q);
+        return;
+      }
+    }
+
+    askMutation.mutate({ question: q, sessionId: activeSessionId });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -48,12 +76,14 @@ export function useChat(sessionId: string | null, refetchSessions: () => void) {
     }
   };
 
+  const isPending = askMutation.isPending || createSessionMutation.isPending;
+
   return {
     question,
     setQuestion,
     pendingQuestion,
     history,
-    isPending: askMutation.isPending,
+    isPending,
     messagesEndRef,
     submit,
     handleKeyDown,

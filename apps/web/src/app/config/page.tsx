@@ -11,7 +11,7 @@ export default function ConfigPage() {
 
   return (
     <>
-      <PageHeader title="The Intelligent Layer" searchPlaceholder="Search configuration..." />
+      <PageHeader title="The Intelligent Layer" />
 
       <main className="p-8 flex-1 pb-32">
         <div className="max-w-6xl mx-auto">

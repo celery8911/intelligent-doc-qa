@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/utils/trpc";
 
@@ -28,6 +28,9 @@ function getFileIcon(filename: string) {
 export default function DocumentsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [filterExt, setFilterExt] = useState<string | null>(null);
+  const [showFilter, setShowFilter] = useState(false);
 
   const { data: documents, isLoading } = useQuery(trpc.documents.list.queryOptions());
 
@@ -67,6 +70,13 @@ export default function DocumentsPage() {
 
   const totalDocs = documents?.length ?? 0;
   const totalBytes = documents?.reduce((sum, d) => sum + d.fileSize, 0) ?? 0;
+  const allExts = documents ? [...new Set(documents.map((d) => getFileExt(d.filename)))] : [];
+
+  const filtered = (documents ?? []).filter((d) => {
+    const matchSearch = d.filename.toLowerCase().includes(search.toLowerCase());
+    const matchExt = filterExt ? getFileExt(d.filename) === filterExt : true;
+    return matchSearch && matchExt;
+  });
 
   return (
     <>
@@ -75,15 +85,15 @@ export default function DocumentsPage() {
           <span className="text-sm font-medium text-slate-400">Library /</span>
           <span className="text-sm font-bold text-indigo-900">Documents</span>
         </div>
-        <div className="flex items-center gap-6">
-          <div className="relative w-80">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
-            <input className="w-full bg-slate-100/50 border-none rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 placeholder:text-slate-400" placeholder="Search your knowledge base..." type="text" />
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="text-slate-500 hover:text-indigo-900 transition-colors"><span className="material-symbols-outlined">notifications</span></button>
-            <button className="text-slate-500 hover:text-indigo-900 transition-colors"><span className="material-symbols-outlined">account_circle</span></button>
-          </div>
+        <div className="relative w-80">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+          <input
+            className="w-full bg-slate-100/50 border-none rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 placeholder:text-slate-400"
+            placeholder="Search your knowledge base..."
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
       </header>
 
@@ -94,49 +104,75 @@ export default function DocumentsPage() {
               <h2 className="text-4xl font-extrabold text-indigo-950 tracking-tight" style={{ fontFamily: "Manrope, sans-serif" }}>Knowledge Repository</h2>
               <p className="text-slate-500 mt-2 text-lg">Manage and index your intelligent data layers.</p>
             </div>
-            <div className="flex gap-3">
-              <button className="px-6 py-2.5 bg-white border border-slate-200 text-indigo-900 font-bold rounded-full hover:bg-slate-50 transition-colors flex items-center gap-2">
-                <span className="material-symbols-outlined text-xl">filter_list</span>Filter
+            <div className="flex gap-3 relative">
+              <button
+                onClick={() => setShowFilter((v) => !v)}
+                className={"px-6 py-2.5 bg-white border text-indigo-900 font-bold rounded-full hover:bg-slate-50 transition-colors flex items-center gap-2 " + (filterExt ? "border-[#2b3896]" : "border-slate-200")}
+              >
+                <span className="material-symbols-outlined text-xl">filter_list</span>
+                {filterExt ?? "Filter"}
               </button>
+              {showFilter && (
+                <div className="absolute top-12 left-0 z-50 bg-white border border-slate-200 rounded-xl shadow-lg p-2 min-w-[130px]">
+                  <button
+                    onClick={() => { setFilterExt(null); setShowFilter(false); }}
+                    className={"w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 " + (!filterExt ? "font-bold text-[#2b3896]" : "text-slate-600")}
+                  >
+                    All types
+                  </button>
+                  {allExts.length === 0 && (
+                    <p className="px-3 py-2 text-xs text-slate-400">No documents yet</p>
+                  )}
+                  {allExts.map((ext) => (
+                    <button
+                      key={ext}
+                      onClick={() => { setFilterExt(ext); setShowFilter(false); }}
+                      className={"w-full text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-50 " + (filterExt === ext ? "font-bold text-[#2b3896]" : "text-slate-600")}
+                    >
+                      {ext}
+                    </button>
+                  ))}
+                </div>
+              )}
               <input ref={fileInputRef} type="file" accept=".txt,.md,.pdf,.docx" className="hidden" onChange={handleFileChange} disabled={uploadMutation.isPending} />
-              <button onClick={() => fileInputRef.current?.click()} disabled={uploadMutation.isPending} className="px-8 py-2.5 bg-gradient-to-r from-[#2b3896] to-indigo-600 text-white font-bold rounded-full shadow-lg hover:scale-[1.02] transition-transform flex items-center gap-2 disabled:opacity-60">
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadMutation.isPending}
+                className="px-8 py-2.5 bg-gradient-to-r from-[#2b3896] to-indigo-600 text-white font-bold rounded-full shadow-lg hover:scale-[1.02] transition-transform flex items-center gap-2 disabled:opacity-60"
+              >
                 <span className="material-symbols-outlined text-xl">cloud_upload</span>
                 {uploadMutation.isPending ? "Uploading..." : "Upload Document"}
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><span className="material-symbols-outlined">description</span></div>
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">+12%</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+              <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg w-fit mb-4">
+                <span className="material-symbols-outlined">description</span>
               </div>
               <p className="text-sm font-medium text-slate-500">Total Documents</p>
-              <p className="text-3xl font-bold mt-1 text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>{isLoading ? "—" : totalDocs.toLocaleString()}</p>
+              <p className="text-3xl font-bold mt-1 text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>
+                {isLoading ? "—" : totalDocs.toLocaleString()}
+              </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-orange-50 text-orange-600 rounded-lg"><span className="material-symbols-outlined">storage</span></div>
-                <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">84% Full</span>
+            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+              <div className="p-2 bg-orange-50 text-orange-600 rounded-lg w-fit mb-4">
+                <span className="material-symbols-outlined">storage</span>
               </div>
               <p className="text-sm font-medium text-slate-500">Storage Used</p>
-              <p className="text-3xl font-bold mt-1 text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>{isLoading ? "—" : formatBytes(totalBytes)}</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-purple-50 text-purple-600 rounded-lg"><span className="material-symbols-outlined">bolt</span></div>
-                <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-md">AI Ready</span>
-              </div>
-              <p className="text-sm font-medium text-slate-500">Indexed Snippets</p>
-              <p className="text-3xl font-bold mt-1 text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>{isLoading ? "—" : (totalDocs * 34).toLocaleString()}</p>
+              <p className="text-3xl font-bold mt-1 text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>
+                {isLoading ? "—" : formatBytes(totalBytes)}
+              </p>
             </div>
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <h3 className="font-bold text-lg text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>Recent Uploads</h3>
-              <button className="p-2 hover:bg-slate-200/50 rounded-lg transition-colors text-slate-400"><span className="material-symbols-outlined">more_horiz</span></button>
+              {(search || filterExt) && (
+                <span className="text-xs text-slate-400">{filtered.length} of {totalDocs} shown</span>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -154,15 +190,15 @@ export default function DocumentsPage() {
                     [1,2,3].map((i) => (
                       <tr key={i}><td colSpan={5} className="px-6 py-4"><div className="h-8 bg-slate-100 rounded animate-pulse" /></td></tr>
                     ))
-                  ) : !documents || documents.length === 0 ? (
+                  ) : filtered.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-6 py-16 text-center text-slate-400">
                         <span className="material-symbols-outlined text-4xl block mb-2 opacity-30">description</span>
-                        <p className="text-sm">No documents yet. Upload one to get started.</p>
+                        <p className="text-sm">{search || filterExt ? "No documents match your filter." : "No documents yet. Upload one to get started."}</p>
                       </td>
                     </tr>
                   ) : (
-                    documents.map((doc) => (
+                    filtered.map((doc) => (
                       <tr key={doc.documentId} className="hover:bg-slate-50/50 transition-colors group">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
@@ -191,9 +227,9 @@ export default function DocumentsPage() {
                 </tbody>
               </table>
             </div>
-            {documents && documents.length > 0 && (
+            {filtered.length > 0 && (
               <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50">
-                <p className="text-sm text-slate-500">Showing <span className="font-bold text-indigo-950">{documents.length}</span> documents</p>
+                <p className="text-sm text-slate-500">Showing <span className="font-bold text-indigo-950">{filtered.length}</span> documents</p>
               </div>
             )}
           </div>
@@ -206,8 +242,13 @@ export default function DocumentsPage() {
             <div className="relative z-10">
               <h4 className="font-bold text-indigo-900 text-lg" style={{ fontFamily: "Manrope, sans-serif" }}>AI Intelligence Layer Insight</h4>
               <p className="text-indigo-900/70 leading-relaxed mt-1">
-                Organize your documents into clusters to improve AI response accuracy by up to 15%.{" "}
-                <a href="#" className="font-bold underline hover:text-indigo-600 transition-colors">Auto-tag now</a>
+                Organize your documents into clusters to improve AI response accuracy.{" "}
+                <button
+                  onClick={() => toast.info("Auto-tagging is not yet available in this version.")}
+                  className="font-bold underline hover:text-indigo-600 transition-colors"
+                >
+                  Auto-tag now
+                </button>
               </p>
             </div>
           </div>
