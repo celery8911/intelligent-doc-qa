@@ -89,7 +89,7 @@ export function ChatMessage({ turn }: ChatMessageProps) {
 									className="rounded-lg border-[#2b3896] border-l-4 bg-slate-50 p-2"
 								>
 									<p className="mb-0.5 font-bold text-[10px] text-slate-400 uppercase">
-										Source
+										相关来源
 									</p>
 									<p className="truncate font-semibold text-[#2b3896] text-xs">
 										{src}

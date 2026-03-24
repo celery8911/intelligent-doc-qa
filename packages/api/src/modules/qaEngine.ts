@@ -30,6 +30,9 @@ interface ChunkRow extends Record<string, unknown> {
 
 const NO_CONTENT_REPLY = "无法从现有文档找到相关信息";
 
+/** 余弦距离阈值：只保留距离小于此值的 chunks（0=完全相同，值越小越相关） */
+const SIMILARITY_THRESHOLD = 0.5;
+
 /**
  * 生成文本的 embedding 向量。
  * 优先使用 Config_Manager 中配置的 provider API Key；
@@ -103,6 +106,7 @@ export async function retrieve(
       FROM chunks c
       JOIN documents d ON c.document_id = d.document_id
       WHERE c.document_id IN (${sql.raw(idList)})
+        AND c.embedding <=> ${vectorStr}::vector < ${SIMILARITY_THRESHOLD}
       ORDER BY c.embedding <=> ${vectorStr}::vector
       LIMIT ${topK}
     `);
@@ -111,6 +115,7 @@ export async function retrieve(
       SELECT c.chunk_id, c.document_id, c.content, c.index, d.filename
       FROM chunks c
       JOIN documents d ON c.document_id = d.document_id
+      WHERE c.embedding <=> ${vectorStr}::vector < ${SIMILARITY_THRESHOLD}
       ORDER BY c.embedding <=> ${vectorStr}::vector
       LIMIT ${topK}
     `);
@@ -209,8 +214,9 @@ export async function ask(
 		});
 	}
 
-	// 提取来源（需求 3.2）
-	const sources = [...new Set(chunks.map((c) => c.filename))];
+	// 提取来源（需求 3.2）；语义兜底：LLM 明确表示无相关信息时清空 sources
+	const rawSources = [...new Set(chunks.map((c) => c.filename))];
+	const sources = answer.includes(NO_CONTENT_REPLY) ? [] : rawSources;
 
 	// 成功后写入会话历史（需求 4.2）
 	const turn: Turn = {

@@ -60,7 +60,8 @@ app.post("/api/chat", async (c) => {
 		// embedding failure: continue with empty chunks
 	}
 
-	const sources = [...new Set(chunks.map((c) => c.filename))];
+	const NO_CONTENT_REPLY_TEXT = "无法从现有文档找到相关信息";
+	const rawSources = [...new Set(chunks.map((c) => c.filename))];
 	const chunkText =
 		chunks.length > 0
 			? chunks.map((c) => c.content).join("\n\n")
@@ -82,11 +83,14 @@ ${chunkText}`;
 		messages: modelMessages,
 		onFinish: async ({ text }) => {
 			try {
+				const finalSources = text.includes(NO_CONTENT_REPLY_TEXT)
+					? []
+					: rawSources;
 				await appendTurn(sessionId, {
 					turnId,
 					question,
 					answer: text,
-					sources,
+					sources: finalSources,
 					timestamp: new Date(),
 				});
 			} catch {
