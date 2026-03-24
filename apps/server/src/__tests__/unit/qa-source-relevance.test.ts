@@ -1,7 +1,7 @@
 // Tests for qa-source-relevance-filter change
 // Covers: retrieve threshold filtering, ask semantic fallback, /api/chat onFinish fallback
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // ─── Constants (mirrored from qaEngine.ts) ────────────────────────────────────
 

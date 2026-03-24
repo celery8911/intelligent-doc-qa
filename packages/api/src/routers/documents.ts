@@ -1,6 +1,6 @@
-import { db, documents } from "@intelligent-doc-qa/db";
+import { chunks, db, documents } from "@intelligent-doc-qa/db";
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { publicProcedure, router } from "../index.js";
 import {
@@ -70,5 +70,33 @@ export const documentsRouter = router({
 					});
 				})()
 			);
+		}),
+
+	getContent: publicProcedure
+		.input(documentIdStringInput)
+		.query(async ({ input }) => {
+			const docRows = await db
+				.select({ filename: documents.filename })
+				.from(documents)
+				.where(eq(documents.documentId, input.documentId));
+
+			if (docRows.length === 0) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: `文档 ID ${input.documentId} 不存在`,
+				});
+			}
+
+			const filename = docRows[0]?.filename ?? "";
+
+			const chunkRows = await db
+				.select({ content: chunks.content })
+				.from(chunks)
+				.where(eq(chunks.documentId, input.documentId))
+				.orderBy(asc(chunks.index));
+
+			const content = chunkRows.map((r) => r.content).join("\n\n");
+
+			return { filename, content };
 		}),
 });

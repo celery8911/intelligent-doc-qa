@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { trpcServer } from "@hono/trpc-server";
 import { createContext } from "@intelligent-doc-qa/api/context";
 import { appendTurn } from "@intelligent-doc-qa/api/modules/conversationManager";
-import { retrieve } from "@intelligent-doc-qa/api/modules/qaEngine";
+import {
+	classifyIntent,
+	getDocumentsForPicker,
+	getSummariesForDocuments,
+	retrieve,
+} from "@intelligent-doc-qa/api/modules/qaEngine";
 import { appRouter } from "@intelligent-doc-qa/api/routers/index";
 import { env } from "@intelligent-doc-qa/env/server";
 import type { UIMessage } from "ai";
@@ -52,7 +57,109 @@ app.post("/api/chat", async (c) => {
 	const question =
 		lastUserMessage?.parts.find((p) => p.type === "text")?.text ?? "";
 
-	// Retrieve relevant chunks for context
+	const NO_CONTENT_REPLY_TEXT = "无法从现有文档找到相关信息";
+	const model = await getAiSdkModel();
+	const turnId = randomUUID();
+	const modelMessages = await convertToModelMessages(messages);
+
+	// 意图分类
+	const intent = await classifyIntent(question);
+
+	// --- chitchat 分支 ---
+	if (intent === "chitchat") {
+		const result = streamText({
+			model,
+			system: "你是一个智能助手，请友好地回答用户的问题。",
+			messages: modelMessages,
+			onFinish: async ({ text }) => {
+				try {
+					await appendTurn(sessionId, {
+						turnId,
+						question,
+						answer: text,
+						sources: [],
+						timestamp: new Date(),
+					});
+				} catch {
+					// best-effort
+				}
+			},
+		});
+		return result.toUIMessageStreamResponse();
+	}
+
+	// --- summarize 分支 ---
+	if (intent === "summarize") {
+		// 未选文档：返回 doc-picker 数据帧
+		if (!documentIds || documentIds.length === 0) {
+			// 获取文档列表
+			const docs = await getDocumentsForPicker();
+
+			// 以 SSE 格式返回 doc-picker 数据帧
+			const payload = JSON.stringify({
+				type: "doc-picker",
+				documents: docs,
+			});
+			return c.text(`data: ${payload}\n\n`, 200, {
+				"Content-Type": "text/event-stream",
+				"Cache-Control": "no-cache",
+				"X-Doc-Picker": "1",
+			});
+		}
+
+		// 已选文档：取摘要，拼接后流式返回
+		const docSummaries = await getSummariesForDocuments(documentIds);
+
+		const parts: string[] = [];
+		const sources: string[] = [];
+
+		for (const row of docSummaries) {
+			sources.push(row.filename);
+			if (row.summary) {
+				parts.push(
+					documentIds.length > 1
+						? `## ${row.filename}\n${row.summary}`
+						: row.summary,
+				);
+			} else {
+				// summary 未就绪，回退 chunk 检索
+				const fallbackChunks = await retrieve(question, 5, [row.documentId]);
+				const fallbackText =
+					fallbackChunks.length > 0
+						? fallbackChunks.map((c) => c.content).join("\n\n")
+						: "（无相关文档片段）";
+				parts.push(
+					documentIds.length > 1
+						? `## ${row.filename}\n${fallbackText}`
+						: fallbackText,
+				);
+			}
+		}
+
+		const summaryText = parts.join("\n\n");
+
+		const result = streamText({
+			model,
+			system: "你是一个文档摘要助手，请直接输出以下摘要内容，不要修改。",
+			messages: [{ role: "user", content: summaryText }],
+			onFinish: async ({ text }) => {
+				try {
+					await appendTurn(sessionId, {
+						turnId,
+						question,
+						answer: text,
+						sources,
+						timestamp: new Date(),
+					});
+				} catch {
+					// best-effort
+				}
+			},
+		});
+		return result.toUIMessageStreamResponse();
+	}
+
+	// --- retrieval 分支 ---
 	let chunks: Awaited<ReturnType<typeof retrieve>> = [];
 	try {
 		chunks = await retrieve(question, 5, documentIds);
@@ -60,7 +167,6 @@ app.post("/api/chat", async (c) => {
 		// embedding failure: continue with empty chunks
 	}
 
-	const NO_CONTENT_REPLY_TEXT = "无法从现有文档找到相关信息";
 	const rawSources = [...new Set(chunks.map((c) => c.filename))];
 	const chunkText =
 		chunks.length > 0
@@ -72,10 +178,6 @@ app.post("/api/chat", async (c) => {
 
 文档片段：
 ${chunkText}`;
-
-	const model = await getAiSdkModel();
-	const turnId = randomUUID();
-	const modelMessages = await convertToModelMessages(messages);
 
 	const result = streamText({
 		model,

@@ -15,6 +15,7 @@ export const documents = pgTable("documents", {
 	docType: text("doc_type").notNull(),
 	chunkCount: integer("chunk_count").notNull(),
 	storageKey: text("storage_key").notNull(),
+	summary: text("summary"),
 });
 
 export const chunks = pgTable(

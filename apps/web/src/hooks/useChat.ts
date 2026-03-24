@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import type { DocPickerDocument } from "@/components/qa/doc-picker-bubble";
 import { trpc } from "@/utils/trpc";
 
 interface UseChatOptions {
@@ -13,6 +14,13 @@ interface UseChatOptions {
 	setSessionId: (id: string) => void;
 	refetchSessions: () => void;
 	documentIds?: string[];
+	setSelectedDocIds?: (ids: string[]) => void;
+}
+
+export interface DocPickerMessage {
+	type: "doc-picker";
+	question: string;
+	documents: DocPickerDocument[];
 }
 
 export function useChat({
@@ -20,10 +28,13 @@ export function useChat({
 	setSessionId,
 	refetchSessions,
 	documentIds,
+	setSelectedDocIds,
 }: UseChatOptions) {
 	const [question, setQuestion] = useState("");
 	const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 	const [lastStreamedText, setLastStreamedText] = useState<string | null>(null);
+	const [docPickerMessage, setDocPickerMessage] =
+		useState<DocPickerMessage | null>(null);
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
 	const { data: history, refetch: refetchHistory } = useQuery({
@@ -51,7 +62,6 @@ export function useChat({
 			refetchHistory();
 			refetchSessions();
 			setPendingQuestion(null);
-			// lastStreamedText cleared after history refetch to avoid flicker
 		},
 		onError: (err) => {
 			toast.error(err.message);
@@ -65,13 +75,11 @@ export function useChat({
 		status === "streaming" ||
 		createSessionMutation.isPending;
 
-	// The latest streaming assistant message (only while streaming)
 	const streamingMessage =
 		status === "submitted" || status === "streaming"
 			? streamMessages.filter((m) => m.role === "assistant").at(-1)
 			: undefined;
 
-	// Keep last streamed text until history is refreshed to avoid flicker
 	useEffect(() => {
 		if (status === "streaming" && streamingMessage) {
 			const text = streamingMessage.parts
@@ -82,7 +90,6 @@ export function useChat({
 		}
 	}, [status, streamingMessage]);
 
-	// Clear lastStreamedText once history has been updated with the new turn
 	const prevHistoryLengthRef = useRef<number>(0);
 	useEffect(() => {
 		const len = history?.length ?? 0;
@@ -92,7 +99,6 @@ export function useChat({
 		}
 	}, [history]);
 
-	// Scroll to bottom when history or stream messages change
 	const scrollTrigger = (history?.length ?? 0) + streamMessages.length;
 	useEffect(() => {
 		if (scrollTrigger >= 0)
@@ -105,10 +111,10 @@ export function useChat({
 
 		setPendingQuestion(q);
 		setQuestion("");
+		setDocPickerMessage(null);
 
 		let activeSessionId = sessionId;
 
-		// Auto-create session if none selected
 		if (!activeSessionId) {
 			try {
 				const session = await createSessionMutation.mutateAsync();
@@ -125,6 +131,47 @@ export function useChat({
 			}
 		}
 
+		// Pre-flight: check if server returns a doc-picker frame
+		// We do a regular fetch first to peek at the X-Doc-Picker header
+		try {
+			const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/api/chat`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					messages: [
+						{ role: "user", parts: [{ type: "text", text: q }], id: "1" },
+					],
+					sessionId: activeSessionId,
+					documentIds: documentIds?.length ? documentIds : undefined,
+				}),
+			});
+
+			if (res.headers.get("X-Doc-Picker") === "1") {
+				// Parse the doc-picker payload
+				const text = await res.text();
+				const line = text.split("\n").find((l) => l.startsWith("data: "));
+				if (line) {
+					try {
+						const payload = JSON.parse(line.slice(6));
+						if (payload.type === "doc-picker") {
+							setPendingQuestion(null);
+							setDocPickerMessage({
+								type: "doc-picker",
+								question: q,
+								documents: payload.documents,
+							});
+							return;
+						}
+					} catch {
+						// fall through to normal send
+					}
+				}
+			}
+		} catch {
+			// pre-flight failed, fall through to normal sendMessage
+		}
+
+		// Normal streaming path
 		sendMessage(
 			{ text: q },
 			{
@@ -143,6 +190,12 @@ export function useChat({
 		}
 	};
 
+	const handleDocPickerComplete = (answer: string, sources: string[]) => {
+		setDocPickerMessage(null);
+		refetchHistory();
+		refetchSessions();
+	};
+
 	return {
 		question,
 		setQuestion,
@@ -152,8 +205,10 @@ export function useChat({
 		status,
 		streamingMessage,
 		lastStreamedText,
+		docPickerMessage,
 		messagesEndRef,
 		submit,
 		handleKeyDown,
+		handleDocPickerComplete,
 	};
 }

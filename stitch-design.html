@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Cognitive Gallery - Document Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-tertiary": "#ffffff",
+              "on-secondary-container": "#27378a",
+              "outline-variant": "#c5c5d4",
+              "surface-container-low": "#f3f4f5",
+              "on-error-container": "#93000a",
+              "inverse-primary": "#bcc2ff",
+              "on-tertiary-fixed-variant": "#713700",
+              "on-primary-container": "#cbcfff",
+              "surface-dim": "#d9dadb",
+              "inverse-surface": "#2e3132",
+              "on-secondary-fixed-variant": "#2f3f92",
+              "on-background": "#191c1d",
+              "on-surface-variant": "#454652",
+              "secondary-fixed-dim": "#bac3ff",
+              "on-error": "#ffffff",
+              "secondary-container": "#96a5ff",
+              "tertiary-fixed": "#ffdcc6",
+              "surface-bright": "#f8f9fa",
+              "on-tertiary-container": "#ffc7a2",
+              "tertiary-fixed-dim": "#ffb784",
+              "background": "#f8f9fa",
+              "primary-container": "#4551af",
+              "error": "#ba1a1a",
+              "error-container": "#ffdad6",
+              "inverse-on-surface": "#f0f1f2",
+              "outline": "#757684",
+              "on-secondary": "#ffffff",
+              "surface": "#f8f9fa",
+              "primary-fixed-dim": "#bcc2ff",
+              "primary": "#3F51B5",
+              "surface-tint": "#4955b3",
+              "on-primary-fixed": "#000c62",
+              "on-surface": "#191c1d",
+              "surface-container-highest": "#e1e3e4",
+              "tertiary-container": "#8f4700",
+              "surface-variant": "#e1e3e4",
+              "surface-container-high": "#e7e8e9",
+              "on-secondary-fixed": "#00105b",
+              "surface-container": "#edeeef",
+              "surface-container-lowest": "#ffffff",
+              "on-primary": "#ffffff",
+              "primary-fixed": "#dfe0ff",
+              "on-primary-fixed-variant": "#303c9a",
+              "secondary-fixed": "#dee0ff",
+              "tertiary": "#6c3400",
+              "on-tertiary-fixed": "#301400",
+              "secondary": "#4858ab"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.5rem", "lg": "0.75rem", "xl": "1rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-headline { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+<!-- SideNavBar (from COMPONENTS_3) -->
+<aside class="fixed left-0 top-0 h-full flex flex-col p-4 w-64 border-r-0 bg-slate-50 dark:bg-slate-900 z-50">
+<div class="mb-8 px-4">
+<h1 class="text-xl font-bold tracking-tight text-indigo-900 dark:text-indigo-100">Cognitive Gallery</h1>
+<p class="text-xs font-medium text-slate-500 uppercase tracking-widest mt-1">AI Assistant</p>
+</div>
+<nav class="flex-1 flex flex-col gap-1">
+<!-- Documents Active Tab -->
+<a class="flex items-center gap-3 px-4 py-3 text-indigo-700 dark:text-indigo-300 font-bold bg-white dark:bg-slate-950 rounded-lg scale-[0.98] transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="description">description</span>
+<span class="font-body">Documents</span>
+</a>
+<!-- Agent Q&A Inactive -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="forum">forum</span>
+<span class="font-body">Agent Q&amp;A</span>
+</a>
+<!-- Settings Inactive -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-body">Settings</span>
+</a>
+</nav>
+<div class="mt-auto px-2">
+<button class="w-full bg-gradient-to-r from-primary to-primary-container text-white font-bold py-3 px-4 rounded-full shadow-lg flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+            Upload Document
+        </button>
+<div class="mt-6 flex items-center gap-3 px-2">
+<img alt="User profile avatar" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCP7RoYtl8hV4KpyDiX8OLiA-kwmoxwan9xthePVXWawbwNHz0qV2d5q0GZ3NCwtiYuuw-yKyHxNUPcXhA5XM3uka8GaUO5FyiEhwkeUI0ObowITM0ZTMUofLrAVCCCM5RjBdYRv388gsTwhaCHVE6IsZ6XNkb5TQWRUUHrRn2fcyr6YklShoUPSIF9GUwV0ZDrzvgsQlGH-0ySdZgC6k5B3A8oK-sohycRn_urM0c_LkCp0MLS1g7fXzC5ll3mV1sgOsrI1chivmS9"/>
+<div class="overflow-hidden">
+<p class="text-sm font-bold truncate text-indigo-900">Alex Chen</p>
+<p class="text-xs text-slate-500 truncate">Premium Member</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- TopNavBar (from COMPONENTS_3) -->
+<header class="flex items-center justify-between px-8 w-full ml-64 h-16 sticky top-0 z-40 bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl border-b border-slate-100/50 dark:border-slate-800/50">
+<div class="flex items-center gap-2">
+<span class="text-sm font-medium text-slate-400">Library /</span>
+<span class="text-sm font-bold text-indigo-900">Documents</span>
+</div>
+<div class="flex items-center gap-6">
+<!-- Search Bar -->
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg" data-icon="search">search</span>
+<input class="w-full bg-slate-100/50 border-none rounded-xl py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary/10 transition-all placeholder:text-slate-400" placeholder="Search your knowledge base..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-slate-500 hover:text-indigo-900 transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-slate-500 hover:text-indigo-900 transition-colors">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-64 p-8 min-h-screen">
+<div class="max-w-6xl mx-auto">
+<!-- Page Header -->
+<div class="flex items-end justify-between mb-10">
+<div>
+<h2 class="text-4xl font-extrabold text-indigo-950 tracking-tight font-headline">Knowledge Repository</h2>
+<p class="text-slate-500 mt-2 text-lg">Manage and index your intelligent data layers.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-2.5 bg-white border border-slate-200 text-indigo-900 font-bold rounded-full hover:bg-slate-50 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-xl" data-icon="filter_list">filter_list</span>
+                    Filter
+                </button>
+<button class="px-8 py-2.5 bg-gradient-to-r from-primary to-indigo-600 text-white font-bold rounded-full shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform flex items-center gap-2">
+<span class="material-symbols-outlined text-xl" data-icon="cloud_upload">cloud_upload</span>
+                    Upload Document
+                </button>
+</div>
+</div>
+<!-- Bento Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+<div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between mb-4">
+<div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+<span class="material-symbols-outlined" data-icon="description">description</span>
+</div>
+<span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">+12%</span>
+</div>
+<p class="text-sm font-medium text-slate-500">Total Documents</p>
+<p class="text-3xl font-bold font-headline mt-1 text-indigo-950">1,284</p>
+</div>
+<div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between mb-4">
+<div class="p-2 bg-orange-50 text-orange-600 rounded-lg">
+<span class="material-symbols-outlined" data-icon="storage">storage</span>
+</div>
+<span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">84% Full</span>
+</div>
+<p class="text-sm font-medium text-slate-500">Storage Used</p>
+<p class="text-3xl font-bold font-headline mt-1 text-indigo-950">4.2 GB</p>
+</div>
+<div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between mb-4">
+<div class="p-2 bg-purple-50 text-purple-600 rounded-lg">
+<span class="material-symbols-outlined" data-icon="bolt">bolt</span>
+</div>
+<span class="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-md">AI Ready</span>
+</div>
+<p class="text-sm font-medium text-slate-500">Indexed Snippets</p>
+<p class="text-3xl font-bold font-headline mt-1 text-indigo-950">42.8k</p>
+</div>
+</div>
+<!-- Document Table Section -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+<h3 class="font-bold text-lg font-headline text-indigo-950">Recent Uploads</h3>
+<div class="flex gap-2">
+<button class="p-2 hover:bg-slate-200/50 rounded-lg transition-colors text-slate-400">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="text-slate-500 border-b border-slate-100 bg-slate-50/30">
+<th class="px-6 py-4 font-bold text-xs uppercase tracking-wider">Name</th>
+<th class="px-6 py-4 font-bold text-xs uppercase tracking-wider">Type</th>
+<th class="px-6 py-4 font-bold text-xs uppercase tracking-wider">Upload Date</th>
+<th class="px-6 py-4 font-bold text-xs uppercase tracking-wider">Size</th>
+<th class="px-6 py-4 font-bold text-xs uppercase tracking-wider text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-50">
+<!-- Row 1 -->
+<tr class="hover:bg-slate-50/50 transition-colors group">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
+<span class="material-symbols-outlined" data-icon="article">article</span>
+</div>
+<div>
+<p class="font-semibold text-indigo-950">Annual_Report_2023.txt</p>
+<p class="text-xs text-slate-400">Financial Data</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">TXT</span>
+</td>
+<td class="px-6 py-4 text-sm text-slate-500">Oct 24, 2023</td>
+<td class="px-6 py-4 text-sm text-slate-500">1.2 MB</td>
+<td class="px-6 py-4 text-right"><div class="flex items-center justify-end gap-2 transition-opacity">
+<button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Chat with document">
+<span class="material-symbols-outlined text-xl">forum</span>
+</button><button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="View">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+<button class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+<span class="material-symbols-outlined text-xl">delete</span>
+</button>
+</div></td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-slate-50/50 transition-colors group">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-emerald-50 group-hover:text-emerald-600 transition-colors">
+<span class="material-symbols-outlined" data-icon="markdown">markdown</span>
+</div>
+<div>
+<p class="font-semibold text-indigo-950">System_Architecture.md</p>
+<p class="text-xs text-slate-400">Internal Docs</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 rounded-md bg-indigo-50 text-indigo-600 text-[10px] font-bold">MD</span>
+</td>
+<td class="px-6 py-4 text-sm text-slate-500">Oct 22, 2023</td>
+<td class="px-6 py-4 text-sm text-slate-500">45 KB</td>
+<td class="px-6 py-4 text-right"><div class="flex items-center justify-end gap-2 transition-opacity">
+<button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Chat with document">
+<span class="material-symbols-outlined text-xl">forum</span>
+</button><button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="View">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+<button class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+<span class="material-symbols-outlined text-xl">delete</span>
+</button>
+</div></td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-slate-50/50 transition-colors group">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
+<span class="material-symbols-outlined" data-icon="article">article</span>
+</div>
+<div>
+<p class="font-semibold text-indigo-950">User_Feedback_Q3.txt</p>
+<p class="text-xs text-slate-400">Research</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">TXT</span>
+</td>
+<td class="px-6 py-4 text-sm text-slate-500">Oct 19, 2023</td>
+<td class="px-6 py-4 text-sm text-slate-500">892 KB</td>
+<td class="px-6 py-4 text-right"><div class="flex items-center justify-end gap-2 transition-opacity">
+<button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Chat with document">
+<span class="material-symbols-outlined text-xl">forum</span>
+</button><button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="View">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+<button class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+<span class="material-symbols-outlined text-xl">delete</span>
+</button>
+</div></td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-slate-50/50 transition-colors group">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-emerald-50 group-hover:text-emerald-600 transition-colors">
+<span class="material-symbols-outlined" data-icon="markdown">markdown</span>
+</div>
+<div>
+<p class="font-semibold text-indigo-950">API_Reference_v2.md</p>
+<p class="text-xs text-slate-400">Documentation</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 rounded-md bg-indigo-50 text-indigo-600 text-[10px] font-bold">MD</span>
+</td>
+<td class="px-6 py-4 text-sm text-slate-500">Oct 15, 2023</td>
+<td class="px-6 py-4 text-sm text-slate-500">210 KB</td>
+<td class="px-6 py-4 text-right"><div class="flex items-center justify-end gap-2 transition-opacity">
+<button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Chat with document">
+<span class="material-symbols-outlined text-xl">forum</span>
+</button><button class="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors" title="View">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+<button class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+<span class="material-symbols-outlined text-xl">delete</span>
+</button>
+</div></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer -->
+<div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
+<p class="text-sm text-slate-500">Showing <span class="font-bold text-indigo-950">1-4</span> of 1,284 documents</p>
+<div class="flex gap-1">
+<button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white hover:shadow-sm text-slate-400 transition-all">
+<span class="material-symbols-outlined text-lg" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary text-white font-bold shadow-md shadow-primary/20">1</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white hover:shadow-sm font-medium transition-all text-slate-600">2</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white hover:shadow-sm font-medium transition-all text-slate-600">3</button>
+<button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white hover:shadow-sm text-slate-400 transition-all">
+<span class="material-symbols-outlined text-lg" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- AI Insight Card -->
+<div class="mt-12 p-8 bg-indigo-50/50 rounded-3xl border border-indigo-100 flex items-center gap-6 relative overflow-hidden group">
+<div class="absolute -right-12 -top-12 w-48 h-48 bg-white/40 rounded-full blur-3xl group-hover:scale-110 transition-transform duration-700"></div>
+<div class="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm relative z-10">
+<span class="material-symbols-outlined text-3xl text-indigo-600" data-icon="lightbulb">lightbulb</span>
+</div>
+<div class="relative z-10">
+<h4 class="font-bold text-indigo-900 text-lg font-headline">AI Intelligence Layer Insight</h4>
+<p class="text-indigo-900/70 leading-relaxed mt-1">
+                    You have 42 untagged documents. Organizing them into clusters could improve AI response accuracy by up to 15%.
+                    <a class="font-bold underline ml-1 hover:text-indigo-600 transition-colors" href="#">Auto-tag now</a>
+</p>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -20,6 +20,12 @@ export interface QAResponse {
 	sources: string[]; // 引用的文档名称列表
 }
 
+export type IntentType = "retrieval" | "summarize" | "chitchat";
+
+export interface DocPickerResponse {
+	type: "doc-picker";
+}
+
 interface ChunkRow extends Record<string, unknown> {
 	chunk_id: string;
 	document_id: string;
@@ -78,6 +84,120 @@ async function generateEmbedding(text: string): Promise<number[] | null> {
 	});
 
 	return response.data[0]?.embedding ?? null;
+}
+
+/**
+ * classifyIntent：使用轻量 LLM 调用将问题分类为三种意图之一。
+ * 分类失败时回退 retrieval。
+ */
+export async function classifyIntent(question: string): Promise<IntentType> {
+	try {
+		const providerConfig = await getActiveProvider();
+		const { aiClient, modelName } = getMastraInstance(providerConfig);
+
+		const completion = await aiClient.chat.completions.create({
+			model: modelName,
+			temperature: 0,
+			max_tokens: 10,
+			messages: [
+				{
+					role: "system",
+					content: `你是一个意图分类器。将用户问题分类为以下三类之一，只输出类别名称：
+- retrieval：需要从文档中检索具体信息
+- summarize：需要总结文档内容
+- chitchat：闲聊或与文档无关的问题`,
+				},
+				{ role: "user", content: question },
+			],
+		});
+
+		const raw = completion.choices[0]?.message?.content?.trim().toLowerCase();
+		if (raw === "retrieval" || raw === "summarize" || raw === "chitchat") {
+			return raw;
+		}
+		return "retrieval";
+	} catch {
+		return "retrieval";
+	}
+}
+
+/**
+ * generateDocumentSummary：读取文档所有 chunks，调用 LLM 生成摘要，写入 documents.summary。
+ * 失败时静默，不抛出异常。
+ */
+export async function generateDocumentSummary(
+	documentId: string,
+): Promise<void> {
+	try {
+		const chunkRows = await db.execute<{ content: string }>(sql`
+      SELECT content FROM chunks WHERE document_id = ${documentId} ORDER BY index
+    `);
+
+		if (chunkRows.rows.length === 0) return;
+
+		const fullText = chunkRows.rows.map((r) => r.content).join("\n\n");
+
+		const providerConfig = await getActiveProvider();
+		const { aiClient, modelName } = getMastraInstance(providerConfig);
+
+		const completion = await aiClient.chat.completions.create({
+			model: modelName,
+			messages: [
+				{
+					role: "system",
+					content:
+						"你是一个文档摘要助手。请对以下文档内容生成简洁、准确的摘要，涵盖主要内容、核心观点和结论。",
+				},
+				{ role: "user", content: fullText },
+			],
+		});
+
+		const summary = completion.choices[0]?.message?.content ?? null;
+		if (!summary) return;
+
+		await db.execute(sql`
+      UPDATE documents SET summary = ${summary} WHERE document_id = ${documentId}
+    `);
+	} catch {
+		// 静默失败，summary 保持 null，总结型问题回退 chunk 检索
+	}
+}
+
+/**
+ * getDocumentsForPicker：获取所有文档列表（供 doc-picker 使用）
+ */
+export async function getDocumentsForPicker(): Promise<
+	{ documentId: string; filename: string }[]
+> {
+	const rows = await db.execute<{ document_id: string; filename: string }>(
+		sql`SELECT document_id, filename FROM documents ORDER BY upload_time DESC`,
+	);
+	return rows.rows.map((r) => ({
+		documentId: r.document_id,
+		filename: r.filename,
+	}));
+}
+
+/**
+ * getSummariesForDocuments：批量获取文档摘要
+ */
+export async function getSummariesForDocuments(
+	documentIds: string[],
+): Promise<{ documentId: string; filename: string; summary: string | null }[]> {
+	const idList = documentIds.map((id) => `'${id}'`).join(",");
+	const rows = await db.execute<{
+		document_id: string;
+		filename: string;
+		summary: string | null;
+	}>(sql`
+    SELECT document_id, filename, summary FROM documents
+    WHERE document_id IN (${sql.raw(idList)})
+  `);
+	return rows.rows.map((r) => ({
+		documentId: r.document_id,
+		filename: r.filename,
+		summary: r.summary,
+	}));
 }
 
 /**
@@ -181,32 +301,125 @@ ${chunkText}`;
 }
 
 /**
- * ask：组合 retrieve + generate，成功后写入会话历史。
+ * ask：意图路由 + retrieve/generate，成功后写入会话历史。
  * AI 调用失败时不写入历史，抛出 TRPCError。
- * 需求：3.1, 3.2, 3.3, 3.4, 4.2
  */
 export async function ask(
 	question: string,
 	sessionId: string,
 	documentIds?: string[],
-): Promise<QAResponse> {
-	// 获取会话历史（需求 4.2）
+): Promise<QAResponse | DocPickerResponse> {
 	const history = await getHistory(sessionId);
 
-	// 检索相关 Chunk（需求 3.1）
+	// 意图分类
+	const intent = await classifyIntent(question);
+
+	// --- chitchat 分支：跳过检索，直接生成，sources 强制为空 ---
+	if (intent === "chitchat") {
+		let answer: string;
+		try {
+			answer = await generate(question, [], history);
+		} catch (err) {
+			const message = err instanceof Error ? err.message : "未知错误";
+			throw new TRPCError({
+				code: "INTERNAL_SERVER_ERROR",
+				message: `AI 服务调用失败：${message}`,
+			});
+		}
+		const turn: Turn = {
+			turnId: randomUUID(),
+			question,
+			answer,
+			sources: [],
+			timestamp: new Date(),
+		};
+		await appendTurn(sessionId, turn);
+		return { answer, sources: [] };
+	}
+
+	// --- summarize 分支 ---
+	if (intent === "summarize") {
+		// 未选文档：返回 doc-picker 标记
+		if (!documentIds || documentIds.length === 0) {
+			return { type: "doc-picker" };
+		}
+
+		// 多文档：分别取摘要，拼接分段返回
+		if (documentIds.length > 1) {
+			const summaryRows = await db.execute<{
+				document_id: string;
+				filename: string;
+				summary: string | null;
+			}>(sql`
+        SELECT document_id, filename, summary FROM documents
+        WHERE document_id IN (${sql.raw(documentIds.map((id) => `'${id}'`).join(","))})
+      `);
+
+			const parts: string[] = [];
+			const sources: string[] = [];
+			for (const row of summaryRows.rows) {
+				sources.push(row.filename);
+				if (row.summary) {
+					parts.push(`## ${row.filename}\n${row.summary}`);
+				} else {
+					// summary 未就绪，回退 chunk 检索该文档
+					const fallbackChunks = await retrieve(question, 5, [row.document_id]);
+					const fallbackAnswer = await generate(question, fallbackChunks, []);
+					parts.push(`## ${row.filename}\n${fallbackAnswer}`);
+				}
+			}
+
+			const answer = parts.join("\n\n");
+			const turn: Turn = {
+				turnId: randomUUID(),
+				question,
+				answer,
+				sources,
+				timestamp: new Date(),
+			};
+			await appendTurn(sessionId, turn);
+			return { answer, sources };
+		}
+
+		// 单文档：取 summary，null 时回退 chunk 检索
+		const docId = documentIds[0] as string;
+		const docRows = await db.execute<{
+			filename: string;
+			summary: string | null;
+		}>(sql`
+      SELECT filename, summary FROM documents WHERE document_id = ${docId}
+    `);
+
+		const doc = docRows.rows[0];
+		if (doc?.summary) {
+			const answer = doc.summary;
+			const sources = [doc.filename];
+			const turn: Turn = {
+				turnId: randomUUID(),
+				question,
+				answer,
+				sources,
+				timestamp: new Date(),
+			};
+			await appendTurn(sessionId, turn);
+			return { answer, sources };
+		}
+
+		// summary 为 null，回退 chunk 检索
+	}
+
+	// --- retrieval 分支（含 summarize 回退）---
 	let chunks: ChunkRow[] = [];
 	try {
 		chunks = await retrieve(question, 5, documentIds);
 	} catch {
-		// embedding 生成失败时继续，chunks 为空，generate 会返回无相关信息提示
+		// embedding 失败时继续，chunks 为空
 	}
 
-	// 生成答案（需求 3.1, 3.2, 3.3）
 	let answer: string;
 	try {
 		answer = await generate(question, chunks, history);
 	} catch (err) {
-		// AI 调用失败：不写入历史，抛出 TRPCError（需求 3.4）
 		const message = err instanceof Error ? err.message : "未知错误";
 		throw new TRPCError({
 			code: "INTERNAL_SERVER_ERROR",
@@ -214,11 +427,9 @@ export async function ask(
 		});
 	}
 
-	// 提取来源（需求 3.2）；语义兜底：LLM 明确表示无相关信息时清空 sources
 	const rawSources = [...new Set(chunks.map((c) => c.filename))];
 	const sources = answer.includes(NO_CONTENT_REPLY) ? [] : rawSources;
 
-	// 成功后写入会话历史（需求 4.2）
 	const turn: Turn = {
 		turnId: randomUUID(),
 		question,

@@ -10,11 +10,14 @@ import {
 } from "@intelligent-doc-qa/ui/components/dropdown-menu";
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
-import { ChatMessage } from "@/components/qa/chat-message";
+import {
+	ChatMessage,
+	DocPickerChatMessage,
+} from "@/components/qa/chat-message";
 import { SessionList } from "@/components/qa/session-list";
 import { useChat } from "@/hooks/useChat";
 import { useUploadDocument } from "@/hooks/useDocuments";
@@ -32,6 +35,17 @@ export default function QAPage() {
 	const [sessionSearch, setSessionSearch] = useState("");
 	const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
 	const router = useRouter();
+	const searchParams = useSearchParams();
+
+	// Task 8.1–8.3: read URL params and pre-select document
+	const urlDocumentId = searchParams.get("documentId");
+	const urlDocumentName = searchParams.get("documentName");
+
+	useEffect(() => {
+		if (urlDocumentId) {
+			setSelectedDocIds([urlDocumentId]);
+		}
+	}, [urlDocumentId]);
 
 	const { data: allDocs } = useQuery(trpc.documents.list.queryOptions());
 
@@ -52,14 +66,17 @@ export default function QAPage() {
 		status,
 		streamingMessage,
 		lastStreamedText,
+		docPickerMessage,
 		messagesEndRef,
 		submit,
 		handleKeyDown,
+		handleDocPickerComplete,
 	} = useChat({
 		sessionId,
 		setSessionId,
 		refetchSessions,
 		documentIds: selectedDocIds,
+		setSelectedDocIds,
 	});
 
 	const {
@@ -140,6 +157,13 @@ export default function QAPage() {
 							{history?.map((turn) => (
 								<ChatMessage key={turn.turnId} turn={turn} />
 							))}
+							{/* Doc-picker bubble (summarize with no docs selected) */}
+							{docPickerMessage && (
+								<DocPickerChatMessage
+									message={docPickerMessage}
+									onComplete={handleDocPickerComplete}
+								/>
+							)}
 							{/* Pending question bubble */}
 							{isPending && pendingQuestion && (
 								<div className="flex flex-col items-end gap-2">
@@ -293,7 +317,13 @@ export default function QAPage() {
 								onKeyDown={handleKeyDown}
 								disabled={isPending}
 								className="flex-1 resize-none self-center border-none bg-transparent px-2 py-3 font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-0"
-								placeholder="Ask your intelligent assistant anything..."
+								placeholder={
+									urlDocumentId &&
+									selectedDocIds.length === 1 &&
+									urlDocumentName
+										? `正在针对「${urlDocumentName}」提问`
+										: "Ask your intelligent assistant anything..."
+								}
 								rows={1}
 							/>
 							<button

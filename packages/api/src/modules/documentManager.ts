@@ -7,6 +7,7 @@ import OpenAI from "openai";
 import { BUCKET_NAME, ensureBucket, minioClient } from "../lib/minio.js";
 import { getActiveProvider } from "./configManager.js";
 import { type DocType, parse } from "./parser.js";
+import { generateDocumentSummary } from "./qaEngine.js";
 
 export interface DocumentMeta {
 	documentId: string;
@@ -144,6 +145,9 @@ export async function upload(
 		await minioClient.removeObject(BUCKET_NAME, storageKey).catch(() => {});
 		throw err;
 	}
+
+	// 异步生成摘要，不阻塞上传响应
+	generateDocumentSummary(documentId).catch(() => {});
 
 	return {
 		documentId,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/utils/trpc";
@@ -32,6 +33,7 @@ function getFileIcon(filename: string) {
 export default function DocumentsPage() {
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [search, setSearch] = useState("");
 	const [filterExt, setFilterExt] = useState<string | null>(null);
 	const [showFilter, setShowFilter] = useState(false);
@@ -321,9 +323,36 @@ export default function DocumentsPage() {
 													{formatBytes(doc.fileSize)}
 												</td>
 												<td className="px-6 py-4 text-right">
-													<div className="flex items-center justify-end gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+													<div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
 														<button
 															type="button"
+															title="提问"
+															onClick={() =>
+																router.push(
+																	`/qa?documentId=${doc.documentId}&documentName=${encodeURIComponent(doc.filename)}`,
+																)
+															}
+															className="rounded-lg p-2 text-indigo-600 transition-colors hover:bg-indigo-50"
+														>
+															<span className="material-symbols-outlined text-xl">
+																forum
+															</span>
+														</button>
+														<button
+															type="button"
+															title="查看文档"
+															onClick={() =>
+																router.push(`/documents/${doc.documentId}`)
+															}
+															className="rounded-lg p-2 text-indigo-600 transition-colors hover:bg-indigo-50"
+														>
+															<span className="material-symbols-outlined text-xl">
+																visibility
+															</span>
+														</button>
+														<button
+															type="button"
+															title="删除"
 															onClick={() =>
 																handleDelete(doc.documentId, doc.filename)
 															}
