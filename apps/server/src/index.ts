@@ -11,7 +11,12 @@ import {
 import { appRouter } from "@intelligent-doc-qa/api/routers/index";
 import { env } from "@intelligent-doc-qa/env/server";
 import type { UIMessage } from "ai";
-import { convertToModelMessages, streamText } from "ai";
+import {
+	convertToModelMessages,
+	createUIMessageStream,
+	createUIMessageStreamResponse,
+	streamText,
+} from "ai";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
@@ -26,6 +31,7 @@ app.use(
 		origin: env.CORS_ORIGIN,
 		allowMethods: ["GET", "POST", "OPTIONS"],
 		credentials: true,
+		exposeHeaders: ["X-Doc-Picker"],
 	}),
 );
 
@@ -90,21 +96,19 @@ app.post("/api/chat", async (c) => {
 
 	// --- summarize 分支 ---
 	if (intent === "summarize") {
-		// 未选文档：返回 doc-picker 数据帧
+		// 未选文档：返回 doc-picker 数据帧（标准 AI SDK stream 格式）
 		if (!documentIds || documentIds.length === 0) {
-			// 获取文档列表
 			const docs = await getDocumentsForPicker();
-
-			// 以 SSE 格式返回 doc-picker 数据帧
-			const payload = JSON.stringify({
-				type: "doc-picker",
-				documents: docs,
+			const stream = createUIMessageStream({
+				execute: ({ writer }) => {
+					// data-* is the AI SDK extension point for custom stream parts
+					(writer as unknown as { write: (v: unknown) => void }).write({
+						type: "data-doc-picker",
+						documents: docs,
+					});
+				},
 			});
-			return c.text(`data: ${payload}\n\n`, 200, {
-				"Content-Type": "text/event-stream",
-				"Cache-Control": "no-cache",
-				"X-Doc-Picker": "1",
-			});
+			return createUIMessageStreamResponse({ stream });
 		}
 
 		// 已选文档：取摘要，拼接后流式返回
