@@ -1,0 +1,103 @@
+# Agent Guide — intelligent-doc-qa
+
+> 给 AI agent 快速定向用的。聚焦"容易踩坑的地方"和"必须知道的约定"。
+
+---
+
+## 项目结构
+
+```
+apps/
+  web/        # Next.js 前端，端口 3001
+  server/     # Hono API 服务，端口 3000
+packages/
+  api/        # 业务逻辑（qaEngine、conversationManager、configManager 等）
+  db/         # Drizzle ORM schema + 迁移
+  env/        # 环境变量类型定义（zod）
+  ui/         # 共享 UI 组件
+  config/     # 共享配置（biome、tsconfig 等）
+```
+
+**职责边界**：业务逻辑写在 `packages/api`，不要直接在 `apps/server` 里堆逻辑。`apps/server` 只负责 HTTP 路由和 tRPC 挂载。
+
+---
+
+## 开发服务器
+
+```bash
+pnpm dev          # 同时启动 web(3001) + server(3000)
+pnpm --filter web dev        # 只启动前端
+pnpm --filter server dev     # 只启动后端
+```
+
+---
+
+## 代码规范
+
+- 格式化 / lint 工具：**Biome**（不是 ESLint / Prettier）
+- 有 **pre-commit hook**（husky + biome），**不能用 `--no-verify` 跳过**
+- 提交前本地检查：`pnpm biome check --write .`
+- 如果 lint 报错，必须修完再提交，不能绕过
+
+---
+
+## 测试
+
+```bash
+pnpm --filter server test --run   # 跑 server 单测（vitest，不是 jest）
+pnpm --filter web test --run      # 跑 web 单测
+```
+
+测试框架是 **vitest**，不是 jest，命令和 mock API 有差异。
+
+---
+
+## 关键架构：两条 QA 路径
+
+**改 QA 相关逻辑时，两条路径都要改，否则行为不一致。**
+
+| 路径 | 入口 | 用途 |
+|------|------|------|
+| tRPC | `packages/api/src/routers/qa.ts` → `qaEngine.ask()` | 非流式问答 |
+| HTTP 流式 | `apps/server/src/index.ts` `/api/chat` | 流式问答（前端主路径） |
+
+前端 `apps/web/src/hooks/useChat.ts` 走的是 `/api/chat` 流式路径。
+
+---
+
+## 关键架构：向量检索
+
+- 相似度阈值：`SIMILARITY_THRESHOLD = 0.5`（余弦距离，越小越相关）
+- 定义在 `packages/api/src/modules/qaEngine.ts`
+- 两条路径都调用 `retrieve()`，阈值在 `retrieve` 内部统一控制
+
+sources 语义：`answer.includes("无法从现有文档找到相关信息")` 时清空 sources，避免误导性引用显示。
+
+---
+
+## openspec 工作流
+
+**改功能前先走 openspec 流程，不要直接改代码。**
+
+```
+openspec propose   # 新功能提案
+openspec apply     # 执行变更
+openspec archive   # 归档已完成变更
+```
+
+已归档的变更在 `openspec/changes/archive/`，活跃变更在 `openspec/changes/`。
+
+---
+
+## 数据库
+
+- ORM：Drizzle，schema 在 `packages/db/src/schema/`
+- 迁移：`pnpm --filter db migrate`
+- 本地开发用 docker-compose：`docker-compose up -d`
+
+---
+
+## 环境变量
+
+- 定义在 `packages/env/`（zod 校验），不要直接用 `process.env`
+- 模板：`.env.example`
