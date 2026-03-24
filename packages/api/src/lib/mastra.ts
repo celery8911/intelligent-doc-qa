@@ -8,16 +8,16 @@
  * 需求：5.1, 5.4
  */
 
-import OpenAI from 'openai';
-import type { ProviderConfig } from '../modules/configManager.js';
+import OpenAI from "openai";
+import type { ProviderConfig } from "../modules/configManager.js";
 
 export interface MastraInstance {
-  /** 已配置好的 OpenAI 兼容客户端 */
-  aiClient: OpenAI;
-  /** 当前使用的模型名称 */
-  modelName: string;
-  /** provider 类型 */
-  providerType: ProviderConfig['providerType'];
+	/** 已配置好的 OpenAI 兼容客户端 */
+	aiClient: OpenAI;
+	/** 当前使用的模型名称 */
+	modelName: string;
+	/** provider 类型 */
+	providerType: ProviderConfig["providerType"];
 }
 
 /**
@@ -28,30 +28,32 @@ export interface MastraInstance {
  *   - deepseek:    baseURL = https://api.deepseek.com
  *   - compatible:  使用 config.apiBase（本地或第三方兼容接口）
  */
-export function getMastraInstance(providerConfig: ProviderConfig): MastraInstance {
-  let baseURL: string | undefined;
+export function getMastraInstance(
+	providerConfig: ProviderConfig,
+): MastraInstance {
+	let baseURL: string | undefined;
 
-  switch (providerConfig.providerType) {
-    case 'openai':
-      baseURL = undefined; // 使用 OpenAI SDK 默认值
-      break;
-    case 'deepseek':
-      baseURL = 'https://api.deepseek.com';
-      break;
-    case 'claude':
-    case 'compatible':
-      baseURL = providerConfig.apiBase || undefined;
-      break;
-  }
+	switch (providerConfig.providerType) {
+		case "openai":
+			baseURL = undefined; // 使用 OpenAI SDK 默认值
+			break;
+		case "deepseek":
+			baseURL = "https://api.deepseek.com";
+			break;
+		case "claude":
+		case "compatible":
+			baseURL = providerConfig.apiBase || undefined;
+			break;
+	}
 
-  const aiClient = new OpenAI({
-    apiKey: providerConfig.apiKey,
-    baseURL,
-  });
+	const aiClient = new OpenAI({
+		apiKey: providerConfig.apiKey,
+		baseURL,
+	});
 
-  return {
-    aiClient,
-    modelName: providerConfig.modelName,
-    providerType: providerConfig.providerType,
-  };
+	return {
+		aiClient,
+		modelName: providerConfig.modelName,
+		providerType: providerConfig.providerType,
+	};
 }

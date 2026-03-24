@@ -1,46 +1,46 @@
 {
-  "name": "intelligent-doc-qa",
-  "private": true,
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "type": "module",
-  "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "check-types": "turbo check-types",
-    "dev:web": "turbo -F web dev",
-    "dev:server": "turbo -F server dev",
-    "db:push": "turbo -F @intelligent-doc-qa/db db:push",
-    "db:studio": "turbo -F @intelligent-doc-qa/db db:studio",
-    "db:generate": "turbo -F @intelligent-doc-qa/db db:generate",
-    "db:migrate": "turbo -F @intelligent-doc-qa/db db:migrate",
-    "db:start": "turbo -F @intelligent-doc-qa/db db:start",
-    "db:watch": "turbo -F @intelligent-doc-qa/db db:watch",
-    "db:stop": "turbo -F @intelligent-doc-qa/db db:stop",
-    "db:down": "turbo -F @intelligent-doc-qa/db db:down",
-    "check": "biome check --write .",
-    "prepare": "husky"
-  },
-  "dependencies": {
-    "@intelligent-doc-qa/env": "workspace:*",
-    "dotenv": "catalog:",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.2.0",
-    "@intelligent-doc-qa/config": "workspace:*",
-    "@types/node": "^22.13.14",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.1.2",
-    "turbo": "^2.8.12",
-    "typescript": "^5"
-  },
-  "lint-staged": {
-    "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}": [
-      "biome check --write ."
-    ]
-  },
-  "packageManager": "pnpm@10.28.0"
+	"name": "intelligent-doc-qa",
+	"private": true,
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"type": "module",
+	"scripts": {
+		"dev": "turbo dev",
+		"build": "turbo build",
+		"check-types": "turbo check-types",
+		"dev:web": "turbo -F web dev",
+		"dev:server": "turbo -F server dev",
+		"db:push": "turbo -F @intelligent-doc-qa/db db:push",
+		"db:studio": "turbo -F @intelligent-doc-qa/db db:studio",
+		"db:generate": "turbo -F @intelligent-doc-qa/db db:generate",
+		"db:migrate": "turbo -F @intelligent-doc-qa/db db:migrate",
+		"db:start": "turbo -F @intelligent-doc-qa/db db:start",
+		"db:watch": "turbo -F @intelligent-doc-qa/db db:watch",
+		"db:stop": "turbo -F @intelligent-doc-qa/db db:stop",
+		"db:down": "turbo -F @intelligent-doc-qa/db db:down",
+		"check": "biome check --write .",
+		"prepare": "husky"
+	},
+	"dependencies": {
+		"@intelligent-doc-qa/env": "workspace:*",
+		"dotenv": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.2.0",
+		"@intelligent-doc-qa/config": "workspace:*",
+		"@types/node": "^22.13.14",
+		"husky": "^9.1.7",
+		"lint-staged": "^16.1.2",
+		"turbo": "^2.8.12",
+		"typescript": "^5"
+	},
+	"lint-staged": {
+		"*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}": [
+			"biome check --write ."
+		]
+	},
+	"packageManager": "pnpm@10.28.0"
 }

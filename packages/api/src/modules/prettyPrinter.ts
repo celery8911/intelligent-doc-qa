@@ -1,4 +1,4 @@
-import type { Chunk } from './parser.js';
+import type { Chunk } from "./parser.js";
 
 /**
  * Reconstruct the original text from a Chunk array.
@@ -8,8 +8,8 @@ import type { Chunk } from './parser.js';
  * if needed; here we faithfully restore the stored chunks).
  */
 export function prettyPrint(chunks: Chunk[]): string {
-  if (chunks.length === 0) return '';
+	if (chunks.length === 0) return "";
 
-  const sorted = [...chunks].sort((a, b) => a.index - b.index);
-  return sorted.map((c) => c.content).join('');
+	const sorted = [...chunks].sort((a, b) => a.index - b.index);
+	return sorted.map((c) => c.content).join("");
 }

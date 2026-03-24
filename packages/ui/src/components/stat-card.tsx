@@ -1,24 +1,33 @@
-import * as React from "react";
+import type * as React from "react";
 
 interface StatCardProps {
-  icon: React.ReactNode;
-  iconBg?: string;
-  label: string;
-  value: React.ReactNode;
-  badge?: React.ReactNode;
+	icon: React.ReactNode;
+	iconBg?: string;
+	label: string;
+	value: React.ReactNode;
+	badge?: React.ReactNode;
 }
 
-export function StatCard({ icon, iconBg = "bg-indigo-50", label, value, badge }: StatCardProps) {
-  return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-center justify-between mb-4">
-        <div className={`p-2 ${iconBg} rounded-lg`}>{icon}</div>
-        {badge && <div>{badge}</div>}
-      </div>
-      <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="text-3xl font-bold mt-1 text-indigo-950" style={{ fontFamily: "Manrope, sans-serif" }}>
-        {value}
-      </p>
-    </div>
-  );
+export function StatCard({
+	icon,
+	iconBg = "bg-indigo-50",
+	label,
+	value,
+	badge,
+}: StatCardProps) {
+	return (
+		<div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+			<div className="mb-4 flex items-center justify-between">
+				<div className={`p-2 ${iconBg} rounded-lg`}>{icon}</div>
+				{badge && <div>{badge}</div>}
+			</div>
+			<p className="font-medium text-slate-500 text-sm">{label}</p>
+			<p
+				className="mt-1 font-bold text-3xl text-indigo-950"
+				style={{ fontFamily: "Manrope, sans-serif" }}
+			>
+				{value}
+			</p>
+		</div>
+	);
 }

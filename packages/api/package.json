@@ -1,38 +1,38 @@
 {
-  "name": "@intelligent-doc-qa/api",
-  "type": "module",
-  "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    },
-    "./modules/*": {
-      "default": "./src/modules/*.ts"
-    },
-    "./lib/*": {
-      "default": "./src/lib/*.ts"
-    },
-    "./routers/*": {
-      "default": "./src/routers/*.ts"
-    }
-  },
-  "scripts": {},
-  "dependencies": {
-    "@intelligent-doc-qa/db": "workspace:*",
-    "@intelligent-doc-qa/env": "workspace:*",
-    "@trpc/client": "catalog:",
-    "@trpc/server": "catalog:",
-    "dotenv": "catalog:",
-    "drizzle-orm": "^0.45.1",
-    "minio": "^8.0.7",
-    "openai": "^6.32.0",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@intelligent-doc-qa/config": "workspace:*",
-    "hono": "catalog:",
-    "typescript": "^5"
-  }
+	"name": "@intelligent-doc-qa/api",
+	"type": "module",
+	"exports": {
+		".": {
+			"default": "./src/index.ts"
+		},
+		"./*": {
+			"default": "./src/*.ts"
+		},
+		"./modules/*": {
+			"default": "./src/modules/*.ts"
+		},
+		"./lib/*": {
+			"default": "./src/lib/*.ts"
+		},
+		"./routers/*": {
+			"default": "./src/routers/*.ts"
+		}
+	},
+	"scripts": {},
+	"dependencies": {
+		"@intelligent-doc-qa/db": "workspace:*",
+		"@intelligent-doc-qa/env": "workspace:*",
+		"@trpc/client": "catalog:",
+		"@trpc/server": "catalog:",
+		"dotenv": "catalog:",
+		"drizzle-orm": "^0.45.1",
+		"minio": "^8.0.7",
+		"openai": "^6.32.0",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@intelligent-doc-qa/config": "workspace:*",
+		"hono": "catalog:",
+		"typescript": "^5"
+	}
 }
