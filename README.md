@@ -254,6 +254,160 @@ pnpm run db:studio    # 打开 Drizzle Studio
 pnpm run check        # Biome 格式化与 lint
 ```
 
+## 系统架构
+
+### 整体架构图
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         Frontend (Next.js)                       │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────┐  │
+│  │ Document Mgmt│  │  Chat UI     │  │  Config Console      │  │
+│  │   Upload     │  │  Streaming   │  │  Provider Settings   │  │
+│  └──────┬───────┘  └──────┬───────┘  └──────────┬───────────┘  │
+│         │                 │                      │               │
+│         └─────────────────┴──────────────────────┘               │
+│                           │                                      │
+│                    tRPC + HTTP Stream                            │
+└───────────────────────────┼──────────────────────────────────────┘
+                            │
+┌───────────────────────────┼──────────────────────────────────────┐
+│                    Backend (Hono + tRPC)                         │
+│  ┌─────────────────────────────────────────────────────────┐    │
+│  │              Business Logic (packages/api)               │    │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │    │
+│  │  │   Document   │  │  QA Engine   │  │    Config    │  │    │
+│  │  │   Manager    │  │  - Intent    │  │   Manager    │  │    │
+│  │  │              │  │  - Retrieval │  │              │  │    │
+│  │  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  │    │
+│  └─────────┼──────────────────┼──────────────────┼─────────┘    │
+│            │                  │                  │               │
+│  ┌─────────┼──────────────────┼──────────────────┼─────────┐    │
+│  │         │    Data Layer (Drizzle ORM)         │         │    │
+│  └─────────┼──────────────────┼──────────────────┼─────────┘    │
+└────────────┼──────────────────┼──────────────────┼──────────────┘
+             │                  │                  │
+    ┌────────┴────────┐  ┌──────┴──────┐  ┌───────┴────────┐
+    │   PostgreSQL    │  │   MinIO     │  │  AI Providers  │
+    │   + pgvector    │  │  (S3 API)   │  │  OpenAI/Claude │
+    │  Vector Store   │  │   Storage   │  │  DeepSeek/Local│
+    └─────────────────┘  └─────────────┘  └────────────────┘
+```
+
+### 核心流程
+
+#### 1. 文档处理流程
+
+```
+Upload → Chunk → Vectorize → Store
+  │        │         │          │
+  │        │         │          ├─→ PostgreSQL (metadata)
+  │        │         │          └─→ pgvector (embeddings)
+  │        │         └─→ OpenAI Embeddings API
+  │        └─→ Text Splitter (configurable chunk size)
+  └─→ MinIO (original file storage)
+```
+
+#### 2. 智能问答流程
+
+```
+User Question
+     │
+     ├─→ Intent Classification (LLM)
+     │        │
+     │        ├─→ retrieval: 向量检索 + RAG
+     │        │        │
+     │        │        ├─→ Similarity Search (pgvector)
+     │        │        ├─→ Context Assembly
+     │        │        └─→ LLM Generation (streaming)
+     │        │
+     │        ├─→ summarize: 文档摘要生成
+     │        │        │
+     │        │        └─→ LLM Summarization
+     │        │
+     │        └─→ chitchat: 通用对话
+     │                 │
+     │                 └─→ LLM Direct Response
+     │
+     └─→ Streaming Response to Frontend
+```
+
+#### 3. 多 AI 提供商架构
+
+```
+┌─────────────────────────────────────────────────┐
+│         Unified AI Provider Interface           │
+│  (packages/api/src/modules/aiSdkModel.ts)       │
+└─────────────────┬───────────────────────────────┘
+                  │
+      ┌───────────┼───────────┬───────────┐
+      │           │           │           │
+┌─────▼─────┐ ┌──▼──────┐ ┌──▼──────┐ ┌─▼────────┐
+│  OpenAI   │ │ Claude  │ │DeepSeek │ │  Local   │
+│  Provider │ │ Provider│ │ Provider│ │  Models  │
+└───────────┘ └─────────┘ └─────────┘ └──────────┘
+```
+
+### 技术决策
+
+#### 为什么选择 Monorepo？
+
+- **代码复用**：业务逻辑、类型定义、UI 组件在前后端共享
+- **统一构建**：Turborepo 智能缓存，增量构建提升效率
+- **类型安全**：跨包引用保持完整的 TypeScript 类型推导
+- **依赖管理**：pnpm workspaces 避免重复安装，节省磁盘空间
+
+#### 为什么选择 tRPC？
+
+- **端到端类型安全**：后端定义即前端类型，无需手写接口定义
+- **自动补全**：IDE 完整支持，减少运行时错误
+- **开发效率**：修改后端接口，前端立即感知类型变化
+- **轻量级**：相比 GraphQL 更简单，无需学习新的查询语言
+
+#### 为什么选择 PostgreSQL + pgvector？
+
+- **统一存储**：元数据和向量数据在同一数据库，简化架构
+- **ACID 保证**：事务支持确保数据一致性
+- **成熟生态**：丰富的工具链和运维经验
+- **成本优势**：相比专用向量数据库（Pinecone/Weaviate）更经济
+
+#### 为什么选择 Vercel AI SDK？
+
+- **统一接口**：一套代码适配多个 AI 提供商
+- **流式支持**：原生支持 Server-Sent Events，用户体验更好
+- **类型安全**：完整的 TypeScript 支持
+- **活跃维护**：Vercel 官方维护，持续更新
+
+#### 为什么选择 Drizzle ORM？
+
+- **类型安全**：Schema 即类型，编译时检查
+- **性能优越**：接近原生 SQL 的性能
+- **轻量级**：相比 Prisma 更轻量，启动更快
+- **灵活性**：支持原生 SQL 查询，不受 ORM 限制
+
+### 安全性设计
+
+#### API Key 加密存储
+
+```
+User Input (API Key)
+     │
+     ├─→ AES-256-GCM Encryption
+     │        │
+     │        ├─→ ENCRYPTION_KEY (32-byte hex)
+     │        └─→ Random IV (Initialization Vector)
+     │
+     ├─→ Store Encrypted Data in PostgreSQL
+     │
+     └─→ Frontend Display: Masked (sk-1****)
+```
+
+#### 数据隔离
+
+- 用户配置存储在数据库，不同用户数据隔离
+- 文档存储在 MinIO，支持访问控制
+- 环境变量与代码分离，敏感信息不提交到版本控制
+
 ## 架构说明
 
 ### 意图分类与智能路由
