@@ -43,6 +43,7 @@ export function useProviderConfig() {
 		if (config) {
 			setProviderType(config.providerType as ProviderType);
 			setApiBase(config.apiBase ?? "");
+			setApiKey(config.apiKey ?? ""); // 显示后端返回的脱敏 key
 			setModelName(config.modelName ?? "");
 			setIsDirty(false);
 		}
