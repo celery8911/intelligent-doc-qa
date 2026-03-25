@@ -3,11 +3,7 @@
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
 import { ApiOrchestration } from "@/components/config/api-orchestration";
 import { ProviderSwitcher } from "@/components/config/provider-switcher";
-import {
-	DangerZone,
-	RuntimeLimits,
-	SystemHealth,
-} from "@/components/config/system-health";
+import { RuntimeLimits, SystemHealth } from "@/components/config/system-health";
 import { useProviderConfig } from "@/hooks/useProviderConfig";
 
 export default function ConfigPage() {
@@ -21,8 +17,8 @@ export default function ConfigPage() {
 		modelName,
 		setModelName,
 		isDirty,
-		setIsDirty,
 		save,
+		discard,
 		isSaving,
 	} = useProviderConfig();
 
@@ -63,7 +59,6 @@ export default function ConfigPage() {
 						<div className="space-y-8 lg:col-span-4">
 							<SystemHealth />
 							<RuntimeLimits />
-							<DangerZone />
 						</div>
 					</div>
 				</div>
@@ -79,7 +74,7 @@ export default function ConfigPage() {
 						<div className="flex items-center gap-4">
 							<button
 								type="button"
-								onClick={() => setIsDirty(false)}
+								onClick={discard}
 								className="rounded-full px-6 py-2.5 font-bold text-slate-500 text-sm transition-colors hover:bg-slate-100"
 							>
 								Discard

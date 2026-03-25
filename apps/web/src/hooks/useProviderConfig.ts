@@ -37,16 +37,23 @@ export function useProviderConfig() {
 	const [modelName, setModelName] = useState("");
 	const [isDirty, setIsDirty] = useState(false);
 
-	const { data: config } = useQuery(trpc.config.getProvider.queryOptions());
+	const { data: config, refetch } = useQuery(
+		trpc.config.getProvider.queryOptions(),
+	);
 
-	useEffect(() => {
-		if (config) {
-			setProviderType(config.providerType as ProviderType);
-			setApiBase(config.apiBase ?? "");
-			setApiKey(config.apiKey ?? ""); // 显示后端返回的脱敏 key
-			setModelName(config.modelName ?? "");
+	// 从服务器配置加载到本地状态
+	const loadFromConfig = (cfg: typeof config) => {
+		if (cfg) {
+			setProviderType(cfg.providerType as ProviderType);
+			setApiBase(cfg.apiBase ?? "");
+			setApiKey(cfg.apiKey ?? ""); // 显示后端返回的脱敏 key
+			setModelName(cfg.modelName ?? "");
 			setIsDirty(false);
 		}
+	};
+
+	useEffect(() => {
+		loadFromConfig(config);
 	}, [config]);
 
 	const saveMutation = useMutation(
@@ -64,11 +71,22 @@ export function useProviderConfig() {
 	const save = () =>
 		saveMutation.mutate({ providerType, apiBase, apiKey, modelName });
 
+	// Discard 功能：重新加载服务器配置
+	const discard = async () => {
+		const { data } = await refetch();
+		loadFromConfig(data);
+	};
+
 	return {
 		providerType,
 		setProviderType: (v: ProviderType) => {
 			setProviderType(v);
-			// 自动填充该 provider 的默认配置
+			// 如果切换到已配置的 provider，保持当前配置
+			if (config && config.providerType === v) {
+				// 切回已配置的 provider，不做任何改变
+				return;
+			}
+			// 切换到新 provider，自动填充默认配置
 			const defaults = PROVIDER_DEFAULTS[v];
 			setApiBase(defaults.apiBase);
 			setModelName(defaults.modelName);
@@ -94,6 +112,7 @@ export function useProviderConfig() {
 		isDirty,
 		setIsDirty,
 		save,
+		discard,
 		isSaving: saveMutation.isPending,
 	};
 }

@@ -141,35 +141,3 @@ export function RuntimeLimits() {
 		</section>
 	);
 }
-
-export function DangerZone() {
-	const handlePurge = () => {
-		if (
-			!window.confirm(
-				"This will clear all locally stored API keys and settings. Continue?",
-			)
-		)
-			return;
-		localStorage.clear();
-		window.location.reload();
-	};
-
-	return (
-		<section className="rounded-xl border border-red-200 border-dashed bg-red-50/50 p-6">
-			<h3 className="mb-2 flex items-center gap-2 font-bold text-red-800 text-sm">
-				<span className="material-symbols-outlined text-sm">warning</span>Reset
-				Configuration
-			</h3>
-			<p className="mb-4 text-red-600 text-xs leading-relaxed">
-				This will purge all API keys and revert to system defaults.
-			</p>
-			<button
-				type="button"
-				onClick={handlePurge}
-				className="font-bold text-red-700 text-xs hover:underline"
-			>
-				Purge Local Storage
-			</button>
-		</section>
-	);
-}
