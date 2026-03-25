@@ -71,6 +71,8 @@ export function useProviderConfig() {
 			const defaults = PROVIDER_DEFAULTS[v];
 			setApiBase(defaults.apiBase);
 			setModelName(defaults.modelName);
+			// 清空 API Key，要求用户为新 provider 输入
+			setApiKey("");
 			markDirty();
 		},
 		apiBase,
