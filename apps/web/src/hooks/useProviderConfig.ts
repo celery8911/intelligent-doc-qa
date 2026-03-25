@@ -7,6 +7,29 @@ import { trpc } from "@/utils/trpc";
 
 export type ProviderType = "openai" | "claude" | "deepseek" | "compatible";
 
+// Provider 预设配置
+const PROVIDER_DEFAULTS: Record<
+	ProviderType,
+	{ apiBase: string; modelName: string }
+> = {
+	openai: {
+		apiBase: "https://api.openai.com/v1",
+		modelName: "gpt-4o",
+	},
+	claude: {
+		apiBase: "https://api.anthropic.com/v1",
+		modelName: "claude-3-5-sonnet-20241022",
+	},
+	deepseek: {
+		apiBase: "https://api.deepseek.com/v1",
+		modelName: "deepseek-chat",
+	},
+	compatible: {
+		apiBase: "http://localhost:11434/v1",
+		modelName: "llama3",
+	},
+};
+
 export function useProviderConfig() {
 	const [providerType, setProviderType] = useState<ProviderType>("openai");
 	const [apiBase, setApiBase] = useState("");
@@ -44,6 +67,10 @@ export function useProviderConfig() {
 		providerType,
 		setProviderType: (v: ProviderType) => {
 			setProviderType(v);
+			// 自动填充该 provider 的默认配置
+			const defaults = PROVIDER_DEFAULTS[v];
+			setApiBase(defaults.apiBase);
+			setModelName(defaults.modelName);
 			markDirty();
 		},
 		apiBase,
