@@ -30,7 +30,9 @@
 				"fill",
 				"press_key",
 				"select_page",
-				"type_text"
+				"type_text",
+				"hover",
+				"hover"
 			]
 		}
 	}

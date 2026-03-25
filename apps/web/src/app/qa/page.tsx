@@ -52,7 +52,10 @@ export default function QAPage() {
 		createSession,
 		deleteSession,
 		isCreating,
-	} = useSessions(sessionId, setSessionId);
+	} = useSessions(sessionId, setSessionId, () => {
+		// Reset document selection when creating a new session
+		setSelectedDocIds([]);
+	});
 
 	const {
 		question,

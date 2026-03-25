@@ -7,6 +7,7 @@ import { trpc } from "@/utils/trpc";
 export function useSessions(
 	sessionId: string | null,
 	setSessionId: (id: string | null) => void,
+	onSessionCreated?: () => void,
 ) {
 	const { data: sessionList, refetch: refetchSessions } = useQuery(
 		trpc.sessions.list.queryOptions(),
@@ -16,6 +17,7 @@ export function useSessions(
 		trpc.sessions.create.mutationOptions({
 			onSuccess: (session) => {
 				setSessionId(session.sessionId);
+				onSessionCreated?.();
 				refetchSessions();
 			},
 			onError: (err) => toast.error(err.message),

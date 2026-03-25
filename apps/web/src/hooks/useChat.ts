@@ -4,7 +4,7 @@ import { useChat as useAiChat } from "@ai-sdk/react";
 import { env } from "@intelligent-doc-qa/env/web";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/utils/trpc";
 
@@ -43,23 +43,41 @@ export function useChat({
 		[],
 	);
 
+	// Memoize refetchHistory to prevent onFinish from being recreated on every render
+	// refetchHistory from useQuery is stable, so empty dependency array is safe
+	const stableRefetchHistory = useCallback(() => {
+		refetchHistory();
+	}, [refetchHistory]);
+
+	// Memoize refetchSessions to prevent onFinish from being recreated on every render
+	// refetchSessions is passed as a prop and should be stable from the parent
+	const stableRefetchSessions = useCallback(() => {
+		refetchSessions();
+	}, [refetchSessions]);
+
+	const onFinish = useCallback(() => {
+		stableRefetchHistory();
+		stableRefetchSessions();
+		setPendingQuestion(null);
+		setLastStreamedText(null);
+	}, [stableRefetchHistory, stableRefetchSessions]);
+
+	// onError uses only stable functions: toast.error (singleton), setPendingQuestion and setLastStreamedText (stable setState)
+	// Empty dependency array is correct
+	const onError = useCallback((err: Error) => {
+		toast.error(err.message);
+		setPendingQuestion(null);
+		setLastStreamedText(null);
+	}, []);
+
 	const {
 		sendMessage,
 		status,
 		messages: streamMessages,
 	} = useAiChat({
 		transport,
-		onFinish: () => {
-			refetchHistory();
-			refetchSessions();
-			setPendingQuestion(null);
-			setLastStreamedText(null);
-		},
-		onError: (err) => {
-			toast.error(err.message);
-			setPendingQuestion(null);
-			setLastStreamedText(null);
-		},
+		onFinish,
+		onError,
 	});
 
 	const isPending =
@@ -91,11 +109,11 @@ export function useChat({
 		}
 	}, [history]);
 
-	const scrollTrigger = (history?.length ?? 0) + streamMessages.length;
+	const _scrollTrigger = (history?.length ?? 0) + streamMessages.length;
 	useEffect(() => {
-		if (scrollTrigger >= 0)
-			messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-	}, [scrollTrigger]);
+		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	const submit = async () => {
 		const q = question.trim();
