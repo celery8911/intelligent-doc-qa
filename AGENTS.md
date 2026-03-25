@@ -52,16 +52,17 @@ pnpm --filter web test --run      # 跑 web 单测
 
 ---
 
-## 关键架构：两条 QA 路径
+## 关键架构：QA 流式问答
 
-**改 QA 相关逻辑时，两条路径都要改，否则行为不一致。**
+**QA 问答使用 HTTP 流式 API**，入口在 `apps/server/src/index.ts` 的 `/api/chat` 路由。
 
-| 路径 | 入口 | 用途 |
-|------|------|------|
-| tRPC | `packages/api/src/routers/qa.ts` → `qaEngine.ask()` | 非流式问答 |
-| HTTP 流式 | `apps/server/src/index.ts` `/api/chat` | 流式问答（前端主路径） |
+- 前端通过 `apps/web/src/hooks/useChat.ts` 调用流式 API
+- 后端使用 Vercel AI SDK 的 `streamText` 实现实时流式响应
+- 核心业务逻辑在 `packages/api/src/modules/qaEngine.ts`
 
-前端 `apps/web/src/hooks/useChat.ts` 走的是 `/api/chat` 流式路径。
+**意图分类与路由**：
+- 使用 `classifyIntent()` 将问题分类为 retrieval / summarize / chitchat
+- 根据意图和上下文（文档选择、摘要可用性）智能路由到不同处理流程
 
 ---
 
@@ -69,9 +70,9 @@ pnpm --filter web test --run      # 跑 web 单测
 
 - 相似度阈值：`SIMILARITY_THRESHOLD = 0.5`（余弦距离，越小越相关）
 - 定义在 `packages/api/src/modules/qaEngine.ts`
-- 两条路径都调用 `retrieve()`，阈值在 `retrieve` 内部统一控制
+- `retrieve()` 函数统一控制阈值和检索逻辑
 
-sources 语义：`answer.includes("无法从现有文档找到相关信息")` 时清空 sources，避免误导性引用显示。
+sources 语义：当 answer 包含"无法从现有文档找到相关信息"时清空 sources，避免误导性引用显示。
 
 ---
 

@@ -3,7 +3,7 @@
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
 import { ApiOrchestration } from "@/components/config/api-orchestration";
 import { ProviderSwitcher } from "@/components/config/provider-switcher";
-import { RuntimeLimits, SystemHealth } from "@/components/config/system-health";
+import { SystemHealth } from "@/components/config/system-health";
 import { useProviderConfig } from "@/hooks/useProviderConfig";
 
 export default function ConfigPage() {
@@ -58,7 +58,6 @@ export default function ConfigPage() {
 						</div>
 						<div className="space-y-8 lg:col-span-4">
 							<SystemHealth />
-							<RuntimeLimits />
 						</div>
 					</div>
 				</div>

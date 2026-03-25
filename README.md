@@ -1,11 +1,45 @@
 # intelligent-doc-qa
 
-智能文档问答助手系统 —— 基于 AI 的文档问答平台。上传 TXT / Markdown 文档，通过自然语言提问获取精准答案，支持多轮对话与多种 AI 服务提供商配置。
+一个基于 RAG（检索增强生成）技术的智能文档问答系统，采用 TypeScript 全栈开发，结合 Monorepo 架构与现代化工程实践。
+
+系统支持上传 TXT / Markdown 文档，通过 PostgreSQL + pgvector 实现高性能向量检索，使用 LLM 进行智能意图分类（检索/总结/闲聊），提供精准的文档问答能力。支持多轮对话、上下文理解、多 AI 提供商切换（OpenAI / Claude / DeepSeek / 本地模型），并采用 AES-256-GCM 加密保护敏感信息。
+
+技术栈涵盖 Next.js 15、Hono、tRPC、Drizzle ORM、Vercel AI SDK 等现代化工具链，配合 Turborepo + pnpm workspaces 实现高效的 Monorepo 管理，具备完整的类型安全、测试覆盖、容器化部署等特性。
+
+## 🎯 项目特点
+
+### 技术架构亮点
+
+- **💎 TypeScript 全栈工程**：前后端 100% TypeScript，从数据库 Schema 到 UI 组件全链路类型安全
+- **🏗️ 现代化 Monorepo 架构**：采用 Turborepo + pnpm workspaces，实现代码复用与高效构建
+- **🔒 端到端类型安全**：TypeScript + tRPC 全栈类型推导，消除前后端接口不一致问题
+- **🧠 智能意图分类**：基于 LLM 的意图识别系统，自动将问题路由到检索/总结/闲聊流程
+- **🔍 高性能向量检索**：PostgreSQL + pgvector 实现毫秒级语义搜索，支持大规模文档库
+- **🔄 多 AI 提供商支持**：统一接口适配 OpenAI、Claude、DeepSeek、本地模型，灵活切换
+- **🔐 企业级安全设计**：AES-256-GCM 加密存储敏感信息，符合数据安全最佳实践
+- **⚡ 实时流式响应**：基于 Vercel AI SDK 的流式输出，提升用户体验
+
+### 工程实践亮点
+
+- **📦 模块化设计**：业务逻辑、数据层、UI 组件完全解耦，易于维护和扩展
+- **🎨 统一代码风格**：Biome 统一格式化与 Lint，配合 Husky Git Hooks 强制执行
+- **🧪 测试驱动开发**：Vitest 单元测试覆盖核心业务逻辑
+- **🐳 容器化部署**：Docker Compose 一键启动，支持本地开发与生产部署
+- **📊 类型安全的环境变量**：Zod 校验环境配置，避免运行时错误
+- **🔧 开发体验优化**：热重载、类型提示、错误追踪完整支持
+
+### 业务特色
+
+- **智能上下文理解**：多轮对话保持上下文，支持追问与澄清
+- **灵活文档管理**：支持多文档上传、删除、选择性问答
+- **自适应回答策略**：根据文档内容和问题类型动态调整回答方式
+- **透明引用溯源**：回答附带原文引用，可追溯信息来源
 
 ## ✨ 核心功能
 
 - 📄 **文档管理**：支持 TXT、Markdown 文档上传与管理
 - 🤖 **智能问答**：基于向量检索的精准文档问答
+- 🎯 **意图分类**：自动识别问题类型（检索/总结/闲聊），智能路由
 - 💬 **多轮对话**：支持上下文关联的连续对话
 - 🔄 **多 AI 提供商**：支持 OpenAI、Claude、DeepSeek、本地模型
 - 🔐 **安全加密**：API Key 使用 AES-256-GCM 加密存储
@@ -31,11 +65,14 @@
 cp .env.example .env
 ```
 
-编辑 `.env`，至少设置 `ENCRYPTION_KEY`（32 字节 hex 字符串）：
+编辑 `.env`，至少设置以下必填项：
 
 ```bash
-# 生成随机 ENCRYPTION_KEY
+# 生成 ENCRYPTION_KEY（32 字节 hex）
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+# 填写 OpenAI API Key（用于文档向量化）
+OPENAI_API_KEY=sk-...
 ```
 
 ### 2. 启动所有服务
@@ -80,6 +117,19 @@ docker compose down -v
 
 ## 环境变量说明
 
+项目支持两种开发/部署方式，使用不同的环境变量文件：
+
+### 方式 1：Docker Compose（推荐用于生产部署）
+
+使用 `docker compose up -d` 启动所有服务（包括前后端应用）。
+
+**环境变量文件**：根目录 `.env`
+
+```bash
+cp .env.example .env
+# 编辑 .env，填写必填项
+```
+
 | 变量 | 必填 | 默认值 | 说明 |
 |------|------|--------|------|
 | `ENCRYPTION_KEY` | ✅ | — | 32 字节 hex，用于 AES-256-GCM 加密 API Key |
@@ -88,6 +138,47 @@ docker compose down -v
 | `MINIO_ROOT_USER` | — | `minioadmin` | MinIO 访问密钥 |
 | `MINIO_ROOT_PASSWORD` | — | `minioadmin` | MinIO 密钥 |
 | `MINIO_BUCKET` | — | `intelligent-doc-qa` | MinIO 存储桶名称 |
+
+### 方式 2：本地开发（推荐用于开发调试）
+
+使用 `pnpm dev` 在本地运行前后端，只用 Docker 启动数据库和 MinIO。
+
+**启动命令**：
+```bash
+# 1. 启动数据库和对象存储（Docker）
+docker compose up -d postgres minio
+
+# 2. 启动前后端开发服务器（本地 Node.js）
+pnpm dev
+```
+
+**环境变量文件**：
+- `apps/server/.env` - 后端配置
+- `apps/web/.env` - 前端配置
+
+```bash
+# 1. 配置后端
+cp apps/server/.env.example apps/server/.env
+# 编辑 apps/server/.env，填写 ENCRYPTION_KEY 和 OPENAI_API_KEY
+
+# 2. 配置前端（通常不需要修改）
+cp apps/web/.env.example apps/web/.env
+```
+
+**后端配置项**（`apps/server/.env`）：
+- `DATABASE_URL`：PostgreSQL 连接字符串（指向本地 Docker 容器）
+- `MINIO_ENDPOINT`：MinIO 服务地址（`localhost:9000`）
+- `ENCRYPTION_KEY`：加密密钥（32 字节 hex）
+- `OPENAI_API_KEY`：OpenAI API Key（用于文档向量化）
+- `CORS_ORIGIN`：允许的前端域名（`http://localhost:3001`）
+
+**前端配置项**（`apps/web/.env`）：
+- `NEXT_PUBLIC_SERVER_URL`：后端 API 地址（`http://localhost:3000`）
+
+### 如何选择？
+
+- **Docker Compose**：适合一键部署、生产环境、演示
+- **本地开发**：适合开发调试、热重载、快速迭代
 
 ## 本地开发
 
@@ -106,15 +197,17 @@ pnpm install
 ### 2. 启动基础服务
 
 ```bash
-# 启动 PostgreSQL + MinIO
-pnpm run db:start
+# 只启动 PostgreSQL + MinIO（不启动前后端应用）
+docker compose up -d postgres minio
 ```
 
 ### 3. 配置环境变量
 
 ```bash
-cp apps/server/.env.example apps/server/.env  # 按需修改
+cp apps/server/.env.example apps/server/.env
 ```
+
+编辑 `apps/server/.env`，填写必填项（`ENCRYPTION_KEY` 和 `OPENAI_API_KEY`）。
 
 ### 4. 初始化数据库
 
@@ -162,6 +255,16 @@ pnpm run check        # Biome 格式化与 lint
 ```
 
 ## 架构说明
+
+### 意图分类与智能路由
+
+系统使用 LLM 对用户问题进行意图分类，自动路由到不同处理流程：
+
+1. **retrieval（检索）**：从文档中检索具体信息回答问题
+2. **summarize（总结）**：生成文档摘要或概览
+3. **chitchat（闲聊）**：处理与文档无关的对话
+
+分类后根据意图和上下文（是否选择文档、摘要是否可用）智能选择最优处理路径。
 
 ### 向量检索流程
 

@@ -1,7 +1,6 @@
 import { publicProcedure, router } from "../index.js";
 import { configRouter } from "./config.js";
 import { documentsRouter } from "./documents.js";
-import { qaRouter } from "./qa.js";
 import { sessionsRouter } from "./sessions.js";
 
 export const appRouter = router({
@@ -9,7 +8,6 @@ export const appRouter = router({
 		return "OK";
 	}),
 	documents: documentsRouter,
-	qa: qaRouter,
 	sessions: sessionsRouter,
 	config: configRouter,
 });
