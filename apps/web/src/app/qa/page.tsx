@@ -14,10 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
-import {
-	ChatMessage,
-	DocPickerChatMessage,
-} from "@/components/qa/chat-message";
+import { ChatMessage } from "@/components/qa/chat-message";
 import { SessionList } from "@/components/qa/session-list";
 import { useChat } from "@/hooks/useChat";
 import { useUploadDocument } from "@/hooks/useDocuments";
@@ -66,17 +63,14 @@ export default function QAPage() {
 		status,
 		streamingMessage,
 		lastStreamedText,
-		docPickerMessage,
 		messagesEndRef,
 		submit,
 		handleKeyDown,
-		handleDocPickerComplete,
 	} = useChat({
 		sessionId,
 		setSessionId,
 		refetchSessions,
 		documentIds: selectedDocIds,
-		setSelectedDocIds,
 	});
 
 	const {
@@ -147,26 +141,18 @@ export default function QAPage() {
 
 				{/* Chat area */}
 				<div className="flex-1 space-y-8 overflow-y-auto scroll-smooth p-6 md:p-10">
-					{!sessionId && !docPickerMessage ? (
+					{!sessionId ? (
 						<EmptyState text="Create a new session or select one from the left to start asking questions." />
 					) : (
 						<div className="mx-auto max-w-3xl space-y-8">
 							{sessionId &&
 								(!history || history.length === 0) &&
-								!isPending &&
-								!docPickerMessage && (
+								!isPending && (
 									<EmptyState text="Ask questions about your uploaded documents to get intelligent answers." />
 								)}
 							{history?.map((turn) => (
 								<ChatMessage key={turn.turnId} turn={turn} />
 							))}
-							{/* Doc-picker bubble (summarize with no docs selected) */}
-							{docPickerMessage && (
-								<DocPickerChatMessage
-									message={docPickerMessage}
-									onComplete={handleDocPickerComplete}
-								/>
-							)}
 							{/* Pending question bubble */}
 							{isPending && pendingQuestion && (
 								<div className="flex flex-col items-end gap-2">
@@ -180,30 +166,29 @@ export default function QAPage() {
 							{/* Thinking indicator while waiting for first token */}
 							{status === "submitted" && <ThinkingIndicator />}
 							{/* Streaming bubble — stays visible until history refreshes (avoids flicker) */}
-							{(status === "streaming" || lastStreamedText) &&
-								!docPickerMessage && (
-									<div className="flex items-start gap-4">
-										<div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50">
-											<span
-												className="material-symbols-outlined text-[#2b3896] text-sm"
-												style={{ fontVariationSettings: "'FILL' 1" }}
-											>
-												bolt
-											</span>
-										</div>
-										<div className="max-w-[85%] rounded-xl rounded-tl-none border border-slate-100 bg-white px-6 py-4 shadow-sm">
-											<MarkdownContent>
-												{status === "streaming" && streamingMessage
-													? streamingMessage.parts
-															.filter((p) => p.type === "text")
-															.map((p) => ("text" in p ? p.text : ""))
-															.join("") ||
-														(lastStreamedText ?? "")
-													: (lastStreamedText ?? "")}
-											</MarkdownContent>
-										</div>
+							{(status === "streaming" || lastStreamedText) && (
+								<div className="flex items-start gap-4">
+									<div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50">
+										<span
+											className="material-symbols-outlined text-[#2b3896] text-sm"
+											style={{ fontVariationSettings: "'FILL' 1" }}
+										>
+											bolt
+										</span>
 									</div>
-								)}
+									<div className="max-w-[85%] rounded-xl rounded-tl-none border border-slate-100 bg-white px-6 py-4 shadow-sm">
+										<MarkdownContent>
+											{status === "streaming" && streamingMessage
+												? streamingMessage.parts
+														.filter((p) => p.type === "text")
+														.map((p) => ("text" in p ? p.text : ""))
+														.join("") ||
+													(lastStreamedText ?? "")
+												: (lastStreamedText ?? "")}
+										</MarkdownContent>
+									</div>
+								</div>
+							)}
 							<div ref={messagesEndRef} />
 						</div>
 					)}

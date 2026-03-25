@@ -6,7 +6,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { DocPickerDocument } from "@/components/qa/doc-picker-bubble";
 import { trpc } from "@/utils/trpc";
 
 interface UseChatOptions {
@@ -14,13 +13,6 @@ interface UseChatOptions {
 	setSessionId: (id: string) => void;
 	refetchSessions: () => void;
 	documentIds?: string[];
-	setSelectedDocIds?: (ids: string[]) => void;
-}
-
-export interface DocPickerMessage {
-	type: "doc-picker";
-	question: string;
-	documents: DocPickerDocument[];
 }
 
 export function useChat({
@@ -28,15 +20,10 @@ export function useChat({
 	setSessionId,
 	refetchSessions,
 	documentIds,
-	setSelectedDocIds: _setSelectedDocIds,
 }: UseChatOptions) {
 	const [question, setQuestion] = useState("");
 	const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 	const [lastStreamedText, setLastStreamedText] = useState<string | null>(null);
-	const [docPickerMessage, setDocPickerMessage] =
-		useState<DocPickerMessage | null>(null);
-	// Track the question that triggered the current stream so we can attach it to doc-picker
-	const pendingQuestionRef = useRef<string>("");
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
 	const { data: history, refetch: refetchHistory } = useQuery({
@@ -85,28 +72,6 @@ export function useChat({
 			? streamMessages.filter((m) => m.role === "assistant").at(-1)
 			: undefined;
 
-	// Detect data-doc-picker part in the latest assistant message
-	useEffect(() => {
-		if (!streamingMessage) return;
-		for (const part of streamingMessage.parts) {
-			if (
-				part.type === "data-doc-picker" &&
-				"documents" in part &&
-				Array.isArray((part as { documents: unknown }).documents)
-			) {
-				const docs = (part as { documents: DocPickerDocument[] }).documents;
-				setDocPickerMessage({
-					type: "doc-picker",
-					question: pendingQuestionRef.current,
-					documents: docs,
-				});
-				setPendingQuestion(null);
-				setLastStreamedText(null);
-				return;
-			}
-		}
-	}, [streamingMessage]);
-
 	useEffect(() => {
 		if (status === "streaming" && streamingMessage) {
 			const text = streamingMessage.parts
@@ -137,9 +102,7 @@ export function useChat({
 		if (!q || isPending) return;
 
 		setPendingQuestion(q);
-		pendingQuestionRef.current = q;
 		setQuestion("");
-		setDocPickerMessage(null);
 
 		let activeSessionId = sessionId;
 
@@ -177,12 +140,6 @@ export function useChat({
 		}
 	};
 
-	const handleDocPickerComplete = (_answer: string, _sources: string[]) => {
-		setDocPickerMessage(null);
-		refetchHistory();
-		refetchSessions();
-	};
-
 	return {
 		question,
 		setQuestion,
@@ -192,10 +149,8 @@ export function useChat({
 		status,
 		streamingMessage,
 		lastStreamedText,
-		docPickerMessage,
 		messagesEndRef,
 		submit,
 		handleKeyDown,
-		handleDocPickerComplete,
 	};
 }
