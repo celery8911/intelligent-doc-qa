@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { chunks, db, documents } from "@intelligent-doc-qa/db";
-import { env } from "@intelligent-doc-qa/env/server";
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import OpenAI from "openai";
@@ -44,45 +43,59 @@ function getDocType(filename: string): DocType {
 async function generateEmbeddings(texts: string[]): Promise<number[][] | null> {
 	let apiKey: string | undefined;
 	let baseURL: string | undefined;
+	let model = "text-embedding-3-small";
 
 	try {
 		const providerConfig = await getActiveProvider();
-		apiKey = providerConfig.apiKey;
-		if (providerConfig.providerType === "compatible") {
-			baseURL = providerConfig.apiBase || undefined;
-		}
-		// deepseek/claude don't support embeddings, fall back to env var
-		if (
-			providerConfig.providerType === "deepseek" ||
-			providerConfig.providerType === "claude"
-		) {
-			apiKey = env.OPENAI_API_KEY;
-			baseURL = undefined;
+
+		if (providerConfig.embeddingApiKey && providerConfig.embeddingApiBase) {
+			apiKey = providerConfig.embeddingApiKey;
+			baseURL = providerConfig.embeddingApiBase;
+			model = providerConfig.embeddingModel || model;
+			console.log(
+				"[DocumentManager] Using user embedding configuration with model:",
+				model,
+			);
+		} else {
+			console.log(
+				"[DocumentManager] No embedding configuration found, skipping embedding",
+			);
+			return null;
 		}
 	} catch {
-		apiKey = env.OPENAI_API_KEY;
-		baseURL = undefined;
+		console.log(
+			"[DocumentManager] Config retrieval failed, skipping embedding",
+		);
+		return null;
 	}
 
 	if (!apiKey) {
 		return null;
 	}
 
-	const client = new OpenAI({ apiKey, baseURL });
-	const results: number[][] = [];
+	try {
+		const client = new OpenAI({ apiKey, baseURL });
+		const results: number[][] = [];
 
-	for (let i = 0; i < texts.length; i += EMBEDDING_BATCH_SIZE) {
-		const batch = texts.slice(i, i + EMBEDDING_BATCH_SIZE);
-		const response = await client.embeddings.create({
-			model: "text-embedding-3-small",
-			input: batch,
-		});
-		for (const item of response.data) {
-			results.push(item.embedding);
+		for (let i = 0; i < texts.length; i += EMBEDDING_BATCH_SIZE) {
+			const batch = texts.slice(i, i + EMBEDDING_BATCH_SIZE);
+			const response = await client.embeddings.create({
+				model,
+				input: batch,
+			});
+			for (const item of response.data) {
+				results.push(item.embedding);
+			}
 		}
-	}
 
-	return results;
+		return results;
+	} catch (error) {
+		console.error("[DocumentManager] Embedding failed with user key:", error);
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: `Embedding failed. Please check your embedding configuration. Error: ${error instanceof Error ? error.message : "Unknown error"}`,
+		});
+	}
 }
 
 export async function upload(

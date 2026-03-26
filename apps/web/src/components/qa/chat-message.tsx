@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
-import type { DocPickerMessage } from "@/hooks/useChat";
-import { DocPickerBubble } from "./doc-picker-bubble";
 
 interface Turn {
 	turnId: string;
@@ -14,11 +12,6 @@ interface Turn {
 
 interface ChatMessageProps {
 	turn: Turn;
-}
-
-interface DocPickerMessageProps {
-	message: DocPickerMessage;
-	onComplete: (answer: string, sources: string[]) => void;
 }
 
 export function ChatMessage({ turn }: ChatMessageProps) {
@@ -140,40 +133,6 @@ export function ChatMessage({ turn }: ChatMessageProps) {
 							{copied ? "Copied!" : "Copy"}
 						</button>
 					</div>
-				</div>
-			</div>
-		</div>
-	);
-}
-
-export function DocPickerChatMessage({
-	message,
-	onComplete,
-}: DocPickerMessageProps) {
-	return (
-		<div className="space-y-4">
-			{/* User question bubble */}
-			<div className="flex flex-col items-end gap-2">
-				<div className="max-w-[85%] rounded-xl rounded-br-none bg-gradient-to-br from-[#2b3896] to-[#4551af] px-6 py-4 text-white shadow-md">
-					<p className="font-medium leading-relaxed">{message.question}</p>
-				</div>
-			</div>
-			{/* Doc picker bubble */}
-			<div className="flex max-w-[90%] gap-4">
-				<div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100">
-					<span
-						className="material-symbols-outlined text-[#2b3896] text-sm"
-						style={{ fontVariationSettings: "'FILL' 1" }}
-					>
-						smart_toy
-					</span>
-				</div>
-				<div className="flex-1">
-					<DocPickerBubble
-						question={message.question}
-						documents={message.documents}
-						onComplete={onComplete}
-					/>
 				</div>
 			</div>
 		</div>

@@ -8,7 +8,7 @@
 
 ## 🎯 项目特点
 
-### 技术架构亮点
+### 技术架构
 
 - **💎 TypeScript 全栈工程**：前后端 100% TypeScript，从数据库 Schema 到 UI 组件全链路类型安全
 - **🏗️ 现代化 Monorepo 架构**：采用 Turborepo + pnpm workspaces，实现代码复用与高效构建
@@ -19,7 +19,7 @@
 - **🔐 企业级安全设计**：AES-256-GCM 加密存储敏感信息，符合数据安全最佳实践
 - **⚡ 实时流式响应**：基于 Vercel AI SDK 的流式输出，提升用户体验
 
-### 工程实践亮点
+### 工程实践
 
 - **📦 模块化设计**：业务逻辑、数据层、UI 组件完全解耦，易于维护和扩展
 - **🎨 统一代码风格**：Biome 统一格式化与 Lint，配合 Husky Git Hooks 强制执行
@@ -70,9 +70,6 @@ cp .env.example .env
 ```bash
 # 生成 ENCRYPTION_KEY（32 字节 hex）
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-
-# 填写 OpenAI API Key（用于文档向量化）
-OPENAI_API_KEY=sk-...
 ```
 
 ### 2. 启动所有服务
@@ -95,13 +92,26 @@ docker compose up -d
 
 打开 http://localhost:3001/config，填写 AI 服务提供商信息：
 
+#### AI Orchestration（聊天配置）
+
 1. 选择 AI 提供商（OpenAI / Claude / DeepSeek / 本地模型）
 2. 填写 API Endpoint URL
 3. 填写 Secret API Key
 4. 填写 Model Version
-5. 点击 Save Changes
 
-**注意**：文档向量化始终使用 OpenAI Embeddings，需在 `.env` 中配置 `OPENAI_API_KEY`。
+#### Embedding Configuration（文档向量化配置）
+
+为了控制文档向量化成本，建议配置您自己的 Embedding API Key：
+
+1. 填写 API Endpoint URL（通常为 `https://api.openai.com/v1`）
+2. 填写 Secret API Key（您的 OpenAI API Key）
+3. 填写 Model Version（默认 `text-embedding-3-small`）
+
+**说明**：
+- 配置后，文档上传时将使用您的 API Key 进行向量化
+- 必须配置才能使用文档上传功能
+
+5. 点击 Save Changes
 
 ### 停止服务
 
@@ -133,7 +143,6 @@ cp .env.example .env
 | 变量 | 必填 | 默认值 | 说明 |
 |------|------|--------|------|
 | `ENCRYPTION_KEY` | ✅ | — | 32 字节 hex，用于 AES-256-GCM 加密 API Key |
-| `OPENAI_API_KEY` | ✅ | — | OpenAI API Key（用于文档向量化，必填） |
 | `POSTGRES_PASSWORD` | — | `password` | PostgreSQL 密码 |
 | `MINIO_ROOT_USER` | — | `minioadmin` | MinIO 访问密钥 |
 | `MINIO_ROOT_PASSWORD` | — | `minioadmin` | MinIO 密钥 |
@@ -159,7 +168,7 @@ pnpm dev
 ```bash
 # 1. 配置后端
 cp apps/server/.env.example apps/server/.env
-# 编辑 apps/server/.env，填写 ENCRYPTION_KEY 和 OPENAI_API_KEY
+# 编辑 apps/server/.env，填写 ENCRYPTION_KEY
 
 # 2. 配置前端（通常不需要修改）
 cp apps/web/.env.example apps/web/.env
@@ -169,7 +178,6 @@ cp apps/web/.env.example apps/web/.env
 - `DATABASE_URL`：PostgreSQL 连接字符串（指向本地 Docker 容器）
 - `MINIO_ENDPOINT`：MinIO 服务地址（`localhost:9000`）
 - `ENCRYPTION_KEY`：加密密钥（32 字节 hex）
-- `OPENAI_API_KEY`：OpenAI API Key（用于文档向量化）
 - `CORS_ORIGIN`：允许的前端域名（`http://localhost:3001`）
 
 **前端配置项**（`apps/web/.env`）：
@@ -207,7 +215,7 @@ docker compose up -d postgres minio
 cp apps/server/.env.example apps/server/.env
 ```
 
-编辑 `apps/server/.env`，填写必填项（`ENCRYPTION_KEY` 和 `OPENAI_API_KEY`）。
+编辑 `apps/server/.env`，填写必填项（`ENCRYPTION_KEY`）。
 
 ### 4. 初始化数据库
 
@@ -430,7 +438,7 @@ User Input (API Key)
 
 ### AI 提供商配置
 
-- **Embedding**：始终使用 OpenAI (text-embedding-3-small)，需在 `apps/server/.env` 配置 `OPENAI_API_KEY`
+- **Embedding**：用户必须在 UI 配置页面的 "Embedding Configuration" 部分配置自己的 OpenAI API Key，未配置时文档上传不生成向量
 - **Chat/QA**：可在 UI 配置页面选择不同提供商（OpenAI、Claude、DeepSeek、本地模型）
 
 ### 安全性

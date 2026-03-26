@@ -76,6 +76,20 @@ sources 语义：当 answer 包含"无法从现有文档找到相关信息"时�
 
 ---
 
+## 关键架构：Embedding 配置
+
+**用户必须配置 Embedding Key**：
+- 用户必须在 UI 配置页面（`/config`）的 "Embedding Configuration" 部分配置自己的 OpenAI API Key
+- 未配置时文档上传不会生成向量（无法检索）
+- 配置后，文档上传时使用用户的 API Key 进行向量化
+
+**实现位置**：
+- 配置管理：`packages/api/src/modules/configManager.ts`
+- Embedding 逻辑：`packages/api/src/modules/documentManager.ts` 的 `generateEmbeddings()` 函数
+- 前端配置：`apps/web/src/app/config/page.tsx` 和 `apps/web/src/components/config/embedding-configuration.tsx`
+
+---
+
 ## openspec 工作流
 
 **改功能前先走 openspec 流程，不要直接改代码。**

@@ -49,3 +49,6 @@ coverage
 .cache
 tmp
 temp
+
+# Kiro settings (contains secrets)
+.kiro/settings/mcp.json

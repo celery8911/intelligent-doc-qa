@@ -3,6 +3,7 @@ import { publicProcedure, router } from "../index.js";
 import {
 	getProviderConfig,
 	saveProviderConfig,
+	validateEmbeddingKey,
 } from "../modules/configManager.js";
 
 const providerConfigInput = z.object({
@@ -10,6 +11,16 @@ const providerConfigInput = z.object({
 	apiBase: z.string().min(1),
 	apiKey: z.string().min(1),
 	modelName: z.string().min(1),
+	// Embedding configuration (optional)
+	embeddingApiBase: z.string().optional(),
+	embeddingApiKey: z.string().optional(),
+	embeddingModel: z.string().optional(),
+});
+
+const validateEmbeddingKeyInput = z.object({
+	apiBase: z.string().min(1),
+	apiKey: z.string().min(1),
+	model: z.string().optional(),
 });
 
 export const configRouter = router({
@@ -22,5 +33,11 @@ export const configRouter = router({
 		.mutation(async ({ input }) => {
 			await saveProviderConfig(input);
 			return { success: true };
+		}),
+
+	validateEmbeddingKey: publicProcedure
+		.input(validateEmbeddingKeyInput)
+		.mutation(async ({ input }) => {
+			return validateEmbeddingKey(input.apiBase, input.apiKey, input.model);
 		}),
 });

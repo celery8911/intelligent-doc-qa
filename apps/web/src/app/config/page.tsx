@@ -2,6 +2,7 @@
 
 import { PageHeader } from "@intelligent-doc-qa/ui/components/page-header";
 import { ApiOrchestration } from "@/components/config/api-orchestration";
+import { EmbeddingConfiguration } from "@/components/config/embedding-configuration";
 import { ProviderSwitcher } from "@/components/config/provider-switcher";
 import { SystemHealth } from "@/components/config/system-health";
 import { useProviderConfig } from "@/hooks/useProviderConfig";
@@ -16,6 +17,13 @@ export default function ConfigPage() {
 		setApiKey,
 		modelName,
 		setModelName,
+		embeddingApiBase,
+		setEmbeddingApiBase,
+		embeddingApiKey,
+		setEmbeddingApiKey,
+		embeddingModel,
+		setEmbeddingModel,
+		embeddingValidationError,
 		isDirty,
 		save,
 		discard,
@@ -54,6 +62,15 @@ export default function ConfigPage() {
 								onApiBaseChange={setApiBase}
 								onApiKeyChange={setApiKey}
 								onModelNameChange={setModelName}
+							/>
+							<EmbeddingConfiguration
+								embeddingApiBase={embeddingApiBase}
+								embeddingApiKey={embeddingApiKey}
+								embeddingModel={embeddingModel}
+								onEmbeddingApiBaseChange={setEmbeddingApiBase}
+								onEmbeddingApiKeyChange={setEmbeddingApiKey}
+								onEmbeddingModelChange={setEmbeddingModel}
+								validationError={embeddingValidationError}
 							/>
 						</div>
 						<div className="space-y-8 lg:col-span-4">

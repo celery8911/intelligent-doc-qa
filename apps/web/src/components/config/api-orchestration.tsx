@@ -108,10 +108,6 @@ export function ApiOrchestration({
 						<p className="pt-1 text-slate-400 text-xs italic">
 							API keys are encrypted using AES-256 before storage.
 						</p>
-						<p className="text-slate-400 text-xs italic">
-							Note: Document embeddings always use OpenAI (from environment
-							variable).
-						</p>
 					</div>
 				</div>
 			</div>

@@ -90,15 +90,21 @@ export function useChat({
 			? streamMessages.filter((m) => m.role === "assistant").at(-1)
 			: undefined;
 
-	useEffect(() => {
-		if (status === "streaming" && streamingMessage) {
-			const text = streamingMessage.parts
+	const streamingText = useMemo(() => {
+		if (!streamingMessage) return null;
+		return (
+			streamingMessage.parts
 				.filter((p) => p.type === "text")
 				.map((p) => ("text" in p ? p.text : ""))
-				.join("");
-			if (text) setLastStreamedText(text);
+				.join("") || null
+		);
+	}, [streamingMessage]);
+
+	useEffect(() => {
+		if (status === "streaming" && streamingText) {
+			setLastStreamedText(streamingText);
 		}
-	}, [status, streamingMessage]);
+	}, [status, streamingText]);
 
 	const prevHistoryLengthRef = useRef<number>(0);
 	useEffect(() => {
